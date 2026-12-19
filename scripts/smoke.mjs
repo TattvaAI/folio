@@ -8,7 +8,7 @@ import { chromium } from 'playwright-core';
 const shots = process.argv[2];
 const server = await preview({ server: { port: 4329 }, logLevel: 'error' });
 const base = `http://localhost:${server.port}`;
-const browser = await chromium.launch({ channel: 'chrome' });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] });
 
 async function open(width, options = {}) {
   const page = await browser.newPage({ viewport: { width, height: 900 }, ...options });
@@ -144,6 +144,38 @@ async function rail() {
   await page.locator('[data-rail]').waitFor({ state: 'hidden' });
 }
 
+/** Devices that can't draw the board get pictures of it, and never download the 3D code. */
+async function stills() {
+  const context = await browser.newContext(phone);
+  await context.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      return type.startsWith('webgl') ? null : real.call(this, type, ...rest);
+    };
+  });
+  const page = await context.newPage();
+  const loaded = [];
+  page.on('response', (r) => loaded.push(r.url()));
+  await page.goto(base, { waitUntil: 'networkidle' });
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.board), 'stills');
+  const shown = (n) => page.waitForFunction((i) => document.querySelector('.still.on')?.src.endsWith(`phone-${i}.webp`), n, { timeout: 8000 });
+  await shown(0);
+  await page.locator('[data-piece="2"]').tap();
+  await shown(3);
+  await page.evaluate(() => document.querySelector('#contact').scrollIntoView({ behavior: 'instant' }));
+  await shown(8);
+  assert.equal(loaded.some((u) => /\/board\./.test(u)), false, 'the 3D code stays on the server');
+}
+
+/** Losing the graphics chip halfway swaps to pictures instead of leaving a hole. */
+async function lost() {
+  const { page } = await open(390, phone);
+  await page.waitForFunction(() => document.documentElement.dataset.board === 'ready');
+  await page.evaluate(() => document.querySelector('#board').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await page.waitForFunction(() => document.querySelector('.still.on'));
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.board), 'stills');
+}
+
 async function clock() {
   const { page } = await open(1280);
   const side = () => page.evaluate(() => document.documentElement.dataset.side);
@@ -162,10 +194,14 @@ async function links() {
   for (const id of anchors) assert.equal(await page.locator(id).count(), 1, id);
 }
 
-const checks = { 'layout 360': () => layout(360), 'layout 768': () => layout(768), 'layout 1440': () => layout(1440), priceDemo, outboxDemo, formatDemo, board, drawers, swipe, rail, clock, links };
+const alone = { board, lost }; // these need the graphics chip to themselves
+const checks = { 'layout 360': () => layout(360), 'layout 768': () => layout(768), 'layout 1440': () => layout(1440), priceDemo, outboxDemo, formatDemo, stills, drawers, swipe, rail, clock, links };
 try {
-  const results = await Promise.allSettled(Object.values(checks).map((run) => run()));
-  results.forEach((r, i) => console.log(`${r.status === 'fulfilled' ? 'ok  ' : 'FAIL'} ${Object.keys(checks)[i]}${r.reason ? `\n     ${r.reason.message}` : ''}`));
+  const results = [];
+  for (const run of Object.values(alone)) results.push(...(await Promise.allSettled([run()])));
+  results.push(...(await Promise.allSettled(Object.values(checks).map((run) => run()))));
+  const names = Object.keys({ ...alone, ...checks });
+  results.forEach((r, i) => console.log(`${r.status === 'fulfilled' ? 'ok  ' : 'FAIL'} ${names[i]}${r.reason ? `\n     ${r.reason.message}` : ''}`));
   if (results.some((r) => r.status === 'rejected')) process.exitCode = 1;
 } finally {
   await browser.close();

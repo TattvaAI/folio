@@ -237,7 +237,7 @@ const story = [
       const captions = [hero.querySelector<HTMLElement>('.pitch')!, ...moves.map((m) => m.querySelector<HTMLElement>('.sheet')!), null, document.querySelector<HTMLElement>('[data-ending]')!];
       const phone = matchMedia('(max-width: 56.24rem)');
       const clamp = (n: number) => Math.max(0, Math.min(1, n));
-      let board: import('../scene/board').Board | undefined;
+      let board: Pick<import('../scene/board').Board, 'setStage' | 'setHover' | 'setDark'> | undefined;
 
       // Scrolling drives the board. On a phone a section is exactly one screen, so the next
       // move plays out as it comes in, and its words fade up once the piece has landed.
@@ -273,9 +273,39 @@ const story = [
       paint();
       addEventListener('sidechange', paint);
 
-      import('../scene/board')
+      // Live 3D needs a real graphics chip and a connection that can spare the download.
+      // Everyone else gets pictures of the same board.
+      const WEEK = 7 * 24 * 3600 * 1000;
+      const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      function canDraw() {
+        if (net?.saveData || net?.effectiveType?.includes('2g')) return false;
+        try {
+          if (Date.now() - Number(localStorage.getItem('stills') ?? 0) < WEEK) return false; // it struggled here before
+        } catch {}
+        const probe = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+        if (!probe) return false;
+        const info = probe.getExtension('WEBGL_debug_renderer_info');
+        const chip = String(probe.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : probe.RENDERER));
+        probe.getExtension('WEBGL_lose_context')?.loseContext();
+        return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip); // the processor pretending to be one
+      }
+      async function useStills() {
+        const { createStills } = await import('../scene/stills');
+        board = createStills(floor, () => phone.matches);
+        follow();
+        root.dataset.board = 'stills';
+      }
+
+      function struggle() {
+        try { localStorage.setItem('stills', String(Date.now())); } catch {}
+        useStills();
+      }
+
+      if (!canDraw()) useStills();
+      else import('../scene/board')
         .then(({ createBoard }) => {
           board = createBoard(canvas, {
+            onStruggle: struggle,
             onHover: (index) => links.forEach((l, i) => l.classList.toggle('lifted', i === index)),
             onPick: (index) => links[index].click(),
           });
@@ -289,9 +319,7 @@ const story = [
           follow();
           root.dataset.board = 'ready';
         })
-        .catch(() => {
-          root.dataset.board = 'none'; // No WebGL: the page still reads as plain sections.
-        });
+        .catch((e) => (e?.message === 'too slow' ? struggle() : useStills()));
     </script>
   </body>
 </html>
@@ -309,6 +337,9 @@ const story = [
   .stage { z-index: 2; }
   canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; opacity: 0; transition: opacity .6s; }
   :global([data-board='ready']) canvas { opacity: 1; }
+  :global([data-board='stills']) canvas { visibility: hidden; }
+  .stage :global(.still) { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s; pointer-events: none; }
+  .stage :global(.still.on) { opacity: 1; }
 
   .hero { height: 100svh; min-height: 40rem; padding: 8rem var(--gutter) 2.5rem; display: flex; flex-direction: column; justify-content: space-between; }
   h1 { position: relative; z-index: 1; font-size: 10.2vw; font-weight: 800; font-stretch: 125%; line-height: .86; letter-spacing: -.045em; white-space: nowrap; }

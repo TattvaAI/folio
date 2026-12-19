@@ -32,13 +32,14 @@ const world = ([f, r]: Square) => new Vector3(f - 3.5, TOP, 3.5 - r);
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
 
-export type BoardHandlers = { onHover(index: number): void; onPick(index: number): void };
+export type BoardHandlers = { onHover(index: number): void; onPick(index: number): void; onStruggle(): void };
 
 export type Board = ReturnType<typeof createBoard>;
 
 export function createBoard(canvas: HTMLCanvasElement, handlers: BoardHandlers) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const small = Math.min(screen.width, screen.height) < 900;
+  const lean = (navigator as { deviceMemory?: number }).deviceMemory! <= 4;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.shadowMap.enabled = true;
@@ -67,7 +68,7 @@ export function createBoard(canvas: HTMLCanvasElement, handlers: BoardHandlers) 
   const squares = new Mesh(
     new PlaneGeometry(8, 8).rotateX(-Math.PI / 2),
     new MeshPhysicalMaterial({
-      map: boardTexture(small ? 2048 : 3072, Math.min(8, renderer.capabilities.getMaxAnisotropy())),
+      map: boardTexture(lean ? 1024 : small ? 2048 : 3072, Math.min(8, renderer.capabilities.getMaxAnisotropy())),
       roughness: 0.62, specularIntensity: 0.22, // satin, so the back light never bleaches it
     }),
   );
@@ -232,28 +233,56 @@ export function createBoard(canvas: HTMLCanvasElement, handlers: BoardHandlers) 
     renderer.render(scene, camera);
   }
 
-  // If a phone can't keep up, draw fewer pixels before dropping frames.
-  let frames = 0;
-  let spent = 0;
-  function pace(dt: number) {
-    frames += 1;
-    spent += dt;
-    if (frames < 45) return;
-    if (spent / frames > 0.024 && ratio > 1) {
-      ratio = Math.max(1, ratio - 0.35);
+  // If a device can't keep up, draw less: fewer pixels, then plainer light. If even that
+  // is slow, give up, and the page shows still pictures instead.
+  let level = 0;
+  let times: number[] = [];
+  let wasMoving = false;
+  function pace(ms: number) {
+    times.push(ms);
+    if (times.length < 24 && (times.length < 5 || times.reduce((a, b) => a + b) < 800)) return;
+    const rest = times.slice(1).sort((a, b) => a - b); // the first frame also sets everything up
+    const typical = rest[Math.floor((rest.length - 1) / 2)];
+    times = [];
+    if (typical > 110 || (level === 2 && typical > 50)) return quit();
+    if (level === 0 && typical > 24) {
+      level = 1;
+      ratio = Math.min(ratio, 1.4);
+      resize();
+    } else if (level === 1 && typical > 36) {
+      level = 2;
+      ratio = 1;
+      key.castShadow = false;
+      boxwood.clearcoat = ebony.clearcoat = 0;
       resize();
     }
-    frames = spent = 0;
   }
 
+  let running = true;
+  function quit() {
+    if (!running) return;
+    running = false;
+    renderer.dispose();
+    renderer.forceContextLoss();
+    handlers.onStruggle();
+  }
+  document.addEventListener('visibilitychange', () => {
+    times = []; // time in the background says nothing about speed
+    wasMoving = false;
+  });
+  canvas.addEventListener('webglcontextlost', quit); // phones drop the context when memory runs low
+
   function tick(now: number) {
+    if (!running) return;
     requestAnimationFrame(tick);
-    const dt = Math.min(0.1, (now - last) / 1000);
+    const ms = now - last;
+    const dt = Math.min(0.1, ms / 1000);
     last = now;
     if (!visible) return;
     const moving = update(dt) > 1e-4;
-    if (!moving && !dirty) return; // nothing moved, so keep the last picture
-    if (moving) pace(dt);
+    if (moving && wasMoving) pace(ms);
+    wasMoving = moving;
+    if (!running || (!moving && !dirty)) return; // nothing moved, so keep the last picture
     dirty = false;
     render();
   }
@@ -310,6 +339,27 @@ export function createBoard(canvas: HTMLCanvasElement, handlers: BoardHandlers) 
     renderer.toneMappingExposure = isDark ? 0.95 : 1.02;
     dirty = true;
   }
+
+  // Draw twice before showing anything. The first sets up the shaders; the second, timed
+  // to the last pixel, tells whether this device can do it at all.
+  const gl = renderer.getContext();
+  const opening = intro;
+  intro = 99;
+  update(0);
+  let began = 0;
+  for (let i = 0; i < 2; i++) {
+    began = performance.now();
+    render();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+  }
+  if (performance.now() - began > 90) {
+    running = false;
+    renderer.dispose();
+    renderer.forceContextLoss();
+    throw new Error('too slow'); // index.astro looks for this
+  }
+  intro = opening;
+  last = performance.now();
   requestAnimationFrame(tick);
 
   return {
@@ -322,5 +372,15 @@ export function createBoard(canvas: HTMLCanvasElement, handlers: BoardHandlers) 
       hover = index;
     },
     setDark,
+    /** One finished picture of a stage, for scripts/stills.mjs. */
+    capture(at: number) {
+      target = stage = at;
+      intro = 99;
+      scene.fog = null; // the pictures are used on both the light and the dark side
+      everyone.forEach(({ mesh }) => (mesh.visible = true));
+      update(0);
+      render();
+      return canvas.toDataURL('image/webp', 0.72);
+    },
   };
 }

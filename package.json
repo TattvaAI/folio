@@ -13,6 +13,7 @@
     "check": "astro check",
     "shots": "node scripts/shots.mjs",
     "pdf": "node scripts/resume-pdf.mjs",
+    "stills": "node scripts/stills.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
