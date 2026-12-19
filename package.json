@@ -1,0 +1,31 @@
+{
+  "name": "folio",
+  "type": "module",
+  "version": "3.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "shots": "node scripts/shots.mjs",
+    "pdf": "node scripts/resume-pdf.mjs",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "astro": "^7.4.14",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "@types/three": "^0.187.0",
+    "playwright-core": "^1.65.2",
+    "typescript": "^5.9.3"
+  }
+}

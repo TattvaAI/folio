@@ -1,0 +1,28 @@
+---
+interface Props { id: string; title: string; summary: string }
+const { id, title, summary } = Astro.props;
+---
+
+<section class="move" id={id} data-move aria-labelledby={`${id}-title`}>
+  <div class="sheet">
+    <h2 id={`${id}-title`}>{title}</h2>
+    <p class="summary">{summary}</p>
+    <div class="body"><slot /></div>
+  </div>
+</section>
+
+<style>
+  /* The section lets clicks through to the board. Only the sheet of text is solid. */
+  .move { pointer-events: none; }
+  .sheet { position: relative; z-index: 2; pointer-events: auto; width: 47vw; min-height: 125svh; background: var(--ground); padding: 22svh clamp(2rem, 4vw, 4rem) 18svh var(--gutter); }
+  .summary { margin-top: 1.25rem; font-size: 1.4375rem; line-height: 1.4; }
+  .body { margin-top: 2.5rem; }
+  .body :global(h3) { margin-top: 2rem; }
+  .body :global(h3 + p) { margin-top: .4rem; }
+  .body :global(h3:first-child) { margin-top: 0; }
+  .body :global(.demo) { margin-top: 2.5rem; }
+  @media (max-width: 56.24rem) {
+    .move { padding-top: 58svh; }
+    .sheet { width: auto; min-height: 0; padding: 2.5rem var(--gutter) 4rem; }
+  }
+</style>

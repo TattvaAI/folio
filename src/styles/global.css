@@ -1,0 +1,53 @@
+/* A tournament hall: green board, ivory pieces, and a clock you press to switch sides. */
+:root {
+  color-scheme: light;
+  --ground: #d6e4d5;
+  --surface: #f4f9f1;
+  --ink: #10271c;
+  --soft: #45604f;
+  --tint: #a9c9b1;
+  --accent: #17694a;
+  --mark: #eebf3f;
+  --red: #b5321b;
+  --sans: 'Anek Latin Variable', system-ui, sans-serif;
+  --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
+}
+:root[data-side='black'] {
+  color-scheme: dark;
+  --ground: #0d2219;
+  --surface: #17362a;
+  --ink: #e8f1e4;
+  --soft: #a5bfae;
+  --tint: #2f6149;
+  --accent: #7fd6ab;
+  --mark: #eebf3f;
+  --red: #ff9c86;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: var(--ground); }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 400 1.1875rem/1.5 var(--sans); }
+[hidden] { display: none !important; }
+img { display: block; width: 100%; height: auto; }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+::selection { background: var(--mark); color: #10271c; }
+
+h1, h2, h3 { margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(2.4rem, 4.6vw, 4.25rem); font-weight: 780; font-stretch: 122%; line-height: .98; letter-spacing: -.025em; }
+h3 { font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
+p { margin: 0; max-width: 34em; text-wrap: pretty; }
+p + p { margin-top: 1em; }
+
+.button { display: inline-block; border: 0; border-radius: 10px; background: var(--ink); color: var(--surface); padding: .75rem 1.25rem; font: 650 1.0625rem/1.3 var(--sans); text-decoration: none; cursor: pointer; }
+.button:hover { background: var(--accent); }
+.button:disabled { background: var(--soft); cursor: progress; }
+.plain { border: 0; background: none; color: inherit; padding: .5rem 0; font: 650 1.0625rem/1.3 var(--sans); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
+
+.skip { position: absolute; left: var(--gutter); top: -6rem; z-index: 9; }
+.skip:focus { top: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

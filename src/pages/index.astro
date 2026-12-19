@@ -1,0 +1,317 @@
+---
+import '@fontsource-variable/anek-latin/wdth.css';
+import '../styles/global.css';
+import { Image } from 'astro:assets';
+import ChessClock from '../components/ChessClock.astro';
+import FormatDemo from '../components/FormatDemo.astro';
+import Move from '../components/Move.astro';
+import OutboxDemo from '../components/OutboxDemo.astro';
+import PriceDemo from '../components/PriceDemo.astro';
+import glassmax from '../assets/shots/glassmax.png';
+import snorvet from '../assets/shots/snorvet.png';
+import vk from '../assets/shots/vk-industries.png';
+
+const title = 'Shivansh Bansal, full-stack and AI engineer';
+const description =
+  'Full-stack and AI engineer in Ambala, India. Founder of InternCell and data science student at IIT Madras. Each piece on this chessboard is something I built.';
+const resume = '/Shivansh-Bansal-Resume.pdf';
+const email = 'shivanshbansal@myself.com';
+
+// In the same order as MOVES in src/scene/board.ts.
+const pieces = [
+  { id: 'interncell', glyph: '♔', name: 'InternCell', kind: 'Company' },
+  { id: 'shorts-factory', glyph: '♕', name: 'Shorts Factory', kind: 'AI and automation' },
+  { id: 'websites', glyph: '♖', name: 'Client websites', kind: 'Web development' },
+  { id: 'tempmaker', glyph: '♗', name: 'TempMaker', kind: 'Computer vision' },
+  { id: 'price-prediction', glyph: '♘', name: 'Price prediction', kind: 'Machine learning' },
+  { id: 'automation', glyph: '♙', name: 'Automation', kind: 'Bots and daily jobs' },
+];
+
+const clients = [
+  { name: 'GlassMax', url: 'https://glassmax.in', image: glassmax, text: 'A laboratory glassware maker, in business since 1976.' },
+  { name: 'Snorvet', url: 'https://snorvet.com', image: snorvet, text: 'Supplements for people, and healthcare for farm animals.' },
+  { name: 'VK Industries', url: 'https://vkindustrieskuk.web.app/', image: vk, text: 'DIN rails, terminal blocks and electrical boxes.' },
+];
+
+// GitHub starts its scheduled jobs hours late, so no clock times here. Sources: shorts-ops workflows, InternCell vercel.json, the auto repo.
+const jobs = [
+  ['Students', 'InternCell issues certificates, reminds students who have stalled and sends the waiting email.'],
+  ['Video stats', 'Every video I have published gets its views, likes and watch time recorded.'],
+  ['Publishing', 'The next videos go out on YouTube and Instagram.'],
+  ['Comments', 'AI answers comments on the videos. Each reply has to pass a second AI check before it is posted.'],
+  ['Shop prices', 'Customers who ask a shop for a price on Instagram get an answer by direct message.'],
+];
+
+const story = [
+  ['2023', 'Won the district chess championship'],
+  ['2024', 'Started the BS in Data Science at IIT Madras'],
+  ['Jun 2025', 'First client site went live, for VK Industries'],
+  ['Sep 2025', 'Finished the foundation level at IIT Madras'],
+  ['Jun 2026', 'Registered InternCell as a company'],
+  ['Jul 2026', 'Launched Snorvet'],
+  ['Aug 2026', 'Launched GlassMax, and an Instagram system that answers customers'],
+  ['Dec 2026', 'Shorts Factory passed 167,000 views in 13 days'],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={Astro.site} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={Astro.site} />
+    <script is:inline>
+      // Before first paint, so the page never flashes the wrong side.
+      try {
+        document.documentElement.dataset.side =
+          localStorage.getItem('side') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'black' : 'white');
+      } catch { document.documentElement.dataset.side = 'white'; }
+    </script>
+  </head>
+  <body>
+    <a class="button skip" href="#interncell">Skip to my work</a>
+
+    <header>
+      <nav aria-label="Main">
+        <a href="#interncell">Work</a>
+        <a href="#story">Story</a>
+        <a href={resume}>Resume</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <ChessClock />
+    </header>
+
+    <main>
+      <div class="play">
+        <canvas id="board" aria-hidden="true"></canvas>
+
+        <div class="hero" data-hero>
+          <h1>Shivansh Bansal</h1>
+          <div class="pitch">
+            <p>
+              I build AI products, web platforms and automation, from the database to the design. Each light piece is
+              something I made. Pick one up.
+            </p>
+            <ul class="pieces">
+              {pieces.map((p, i) => (
+                <li>
+                  <a href={`#${p.id}`} data-piece={i}>
+                    <span class="glyph" aria-hidden="true">{p.glyph}&#xFE0E;</span>
+                    <span><b>{p.name}</b><br />{p.kind}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <Move id="interncell" title="InternCell" summary="The company I founded. It runs a six-week applied AI program where every week ends in a project that a person reviews.">
+          <h3>Two workers, one queue</h3>
+          <p>
+            Two workers can grab the same email at the same moment. I had each one claim its row in Postgres with a lease
+            that runs out if it crashes, so they never send the same one and nothing gets stuck.
+          </p>
+          <h3>A hole in admin access</h3>
+          <p>
+            Any user could make themselves an admin by sending a role from the browser. I found it and closed it. The
+            server now checks the database on every admin request.
+          </p>
+          <OutboxDemo />
+          <p class="more"><a href="https://interncell.com">Visit interncell.com</a></p>
+        </Move>
+
+        <Move id="shorts-factory" title="Shorts Factory" summary="A system that finds topics, renders videos in code, checks them, publishes them and learns. Its first 36 videos passed 167,000 views in 13 days.">
+          <h3>It decides what to make next</h3>
+          <p>
+            Each format draws a score from what it has earned so far, and the highest draw gets made. That keeps the
+            winners going while still testing new ideas. These are its real scores from 19 December 2026.
+          </p>
+          <FormatDemo />
+        </Move>
+
+        <Move id="websites" title="Client websites" summary="Businesses that paid me to design, build and launch their sites.">
+          <ul class="clients">
+            {clients.map((c) => (
+              <li>
+                <a href={c.url}>
+                  <Image src={c.image} alt={`Home page of ${c.name}`} widths={[480, 800, 1280]} sizes="(max-width: 56rem) 90vw, 40vw" quality={74} />
+                  <h3>{c.name}</h3>
+                </a>
+                <p>{c.text}</p>
+              </li>
+            ))}
+          </ul>
+          <h3>Swayam Saksham Society</h3>
+          <p>
+            I also volunteer for this Ambala charity, which is paying the school fees of 122 students this year. I built
+            its website in Hindi and English, and I look after everything it does online.{' '}
+            <a href="https://swayam-saksham.pages.dev/?lang=en">See the society's site</a>
+          </p>
+        </Move>
+
+        <Move id="tempmaker" title="TempMaker" summary="Give it any finished video and it hands back a template you can edit.">
+          <h3>How it works</h3>
+          <p>
+            It finds the scenes, reads the text on screen with Apple Vision, then paints the old text out of every frame
+            across all CPU cores. You type new text in a web editor and export the video.
+          </p>
+          <p class="more"><a href="https://github.com/TattvaAI/tempmaker">Read the code on GitHub</a></p>
+        </Move>
+
+        <Move id="price-prediction" title="Price prediction" summary="My machine learning project at IIT Madras: sorting 279,746 workspace listings into four price tiers.">
+          <h3>Testing it honestly</h3>
+          <p>
+            Listings from one operator look alike, so a random split lets a model cheat. I held back whole operators it had
+            never seen, then compared three models.
+          </p>
+          <table>
+            <thead><tr><th scope="col">Model</th><th scope="col">Macro F1</th></tr></thead>
+            <tbody>
+              <tr><td>LightGBM</td><td>0.70</td></tr>
+              <tr><td>Logistic regression</td><td>0.66</td></tr>
+              <tr><td>Decision tree</td><td>0.63</td></tr>
+            </tbody>
+          </table>
+        </Move>
+
+        <Move id="automation" title="Automation" summary="Work that gets done every day without anyone pressing a button.">
+          <dl class="jobs">
+            {jobs.map(([when, what]) => <div><dt>{when}</dt><dd>{what}</dd></div>)}
+          </dl>
+          <h3>Try the last one</h3>
+          <p>It reads English, Hinglish and emoji, and leaves ordinary comments alone.</p>
+          <PriceDemo />
+        </Move>
+      </div>
+
+      <section class="story" id="story">
+        <h2>The game so far</h2>
+        <ol>
+          {story.map(([when, what]) => <li><span class="when">{when}</span><span>{what}</span></li>)}
+        </ol>
+      </section>
+    </main>
+
+    <footer id="contact">
+      <h2>Your move.</h2>
+      <p>I'm open to internships, engineering roles and client projects. Tell me what you need built.</p>
+      <p class="links">
+        <a href={`mailto:${email}`}>{email}</a>
+        <a href={resume}>Resume</a>
+        <a href="https://github.com/TattvaAI">GitHub</a>
+        <a href="https://linkedin.com/in/whyshivanshbansal">LinkedIn</a>
+      </p>
+    </footer>
+
+    <script>
+      const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-piece]')];
+      const moves = [...document.querySelectorAll<HTMLElement>('[data-move]')];
+      const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+
+      import('../scene/board')
+        .then(({ createBoard }) => {
+          const board = createBoard(canvas, {
+            onHover: (index) => links.forEach((l, i) => l.classList.toggle('lifted', i === index)),
+            onPick: (index) => links[index].click(),
+          });
+          const side = () => board.setDark(document.documentElement.dataset.side === 'black');
+          side();
+          addEventListener('sidechange', side);
+
+          links.forEach((l, i) => {
+            l.addEventListener('pointerenter', () => board.setHover(i));
+            l.addEventListener('pointerleave', () => board.setHover(-1));
+            l.addEventListener('focus', () => board.setHover(i));
+            l.addEventListener('blur', () => board.setHover(-1));
+          });
+
+          // The section crossing the middle of the screen owns the board.
+          const watch = new IntersectionObserver(
+            (entries) => entries.forEach((e) => e.isIntersecting && board.setActive(moves.indexOf(e.target as HTMLElement))),
+            { rootMargin: '-50% 0px -50% 0px' },
+          );
+          [hero, ...moves].forEach((el) => watch.observe(el));
+          document.documentElement.dataset.board = 'ready';
+        })
+        .catch(() => {
+          // No WebGL: the page still reads as plain sections.
+          document.documentElement.dataset.board = 'none';
+        });
+    </script>
+  </body>
+</html>
+
+<style>
+  header { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; justify-content: space-between; align-items: start; padding: 1.25rem var(--gutter); pointer-events: none; }
+  header > :global(*) { pointer-events: auto; }
+  nav { display: flex; gap: 1.5rem; font-weight: 600; }
+  nav a { padding: .35rem 0; text-decoration: none; }
+  nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+
+  canvas { position: sticky; top: 0; z-index: 1; display: block; width: 100%; height: 100svh; margin-bottom: -100svh; touch-action: pan-y; }
+  :global([data-board='none']) canvas { display: none; }
+
+  .hero { height: 100svh; min-height: 40rem; padding: 8rem var(--gutter) 2.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+  h1 { font-size: 10.2vw; font-weight: 800; font-stretch: 125%; line-height: .86; letter-spacing: -.045em; white-space: nowrap; }
+  .pitch { position: relative; z-index: 2; pointer-events: none; max-width: 26rem; }
+  .pitch > p { font-size: 1.375rem; line-height: 1.4; }
+  .pitch a { pointer-events: auto; }
+  .pieces { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem 1.5rem; }
+  .pieces a { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; text-decoration: none; line-height: 1.2; font-size: 1.0625rem; }
+  .glyph { font-size: 2.25rem; line-height: 1; width: 2.25rem; text-align: center; transition: transform .18s ease-out; }
+  .pieces a:is(:hover, :focus-visible, .lifted) .glyph { transform: translateY(-6px); }
+  .pieces a:is(:hover, :focus-visible, .lifted) b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+
+  .more { margin-top: 1.75rem; font-weight: 600; }
+  .clients { list-style: none; margin: 0 0 3rem; padding: 0; display: grid; gap: 2.5rem; }
+  .clients a { text-decoration: none; display: block; }
+  .clients img { border-radius: 6px; }
+  .clients h3 { margin-top: .9rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .clients a:hover h3 { text-decoration-thickness: 3px; }
+  .clients p { margin-top: .2rem; }
+
+  .jobs { margin: 0 0 3rem; }
+  .jobs div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--tint); }
+  .jobs dt { font-weight: 700; }
+  .jobs dd { margin: 0; }
+
+  table { border-collapse: collapse; margin-top: 2rem; width: min(100%, 26rem); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .45rem 0; }
+  th { font-weight: 600; border-bottom: 2px solid currentColor; }
+  th:last-child, td:last-child { text-align: right; }
+  tbody tr:first-child { font-weight: 750; }
+
+  .story { position: relative; z-index: 2; background: var(--surface); padding: clamp(5rem, 10vw, 9rem) var(--gutter); }
+  .story ol { margin: clamp(2.5rem, 5vw, 4rem) 0 0; padding: 0; list-style: none; counter-reset: move; columns: 2; column-gap: clamp(2rem, 6vw, 6rem); }
+  .story li { counter-increment: move; display: grid; grid-template-columns: 2.5rem 6.5rem 1fr; gap: .5rem; padding: .95rem 0; border-bottom: 1px solid var(--tint); break-inside: avoid; font-size: 1.25rem; line-height: 1.35; }
+  .story li::before { content: counter(move) '.'; color: var(--soft); font-variant-numeric: tabular-nums; }
+  .when { font-weight: 700; }
+
+  footer { position: relative; z-index: 2; background: #10271c; color: #e8f1e4; padding: clamp(5rem, 11vw, 10rem) var(--gutter) clamp(3rem, 6vw, 5rem); }
+  footer h2 { font-size: clamp(3.5rem, 12vw, 11rem); font-weight: 800; font-stretch: 125%; letter-spacing: -.045em; line-height: .86; }
+  footer p { margin-top: 2.25rem; font-size: 1.375rem; line-height: 1.4; }
+  footer .links { display: flex; flex-wrap: wrap; gap: .5rem 2.25rem; max-width: none; font-weight: 650; }
+  footer :focus-visible { outline-color: #eebf3f; }
+
+  @media (max-width: 56.24rem) {
+    h1 { font-size: 17.5vw; white-space: normal; }
+    .hero { height: auto; min-height: 100svh; padding-top: 7rem; gap: 42svh; }
+    .pitch { max-width: none; margin: 0 calc(-1 * var(--gutter)) -2.5rem; padding: 1.75rem var(--gutter) 3rem; background: var(--ground); }
+    .pitch > p { font-size: 1.25rem; }
+    .pieces { gap: .25rem 1rem; }
+    .pieces a { font-size: 1rem; }
+    nav { gap: 1rem; font-size: 1.0625rem; }
+    .jobs div { grid-template-columns: 6.5rem 1fr; }
+    .story ol { columns: 1; }
+    .story li { grid-template-columns: 2rem 5.5rem 1fr; font-size: 1.125rem; }
+  }
+</style>

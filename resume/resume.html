@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shivansh Bansal - Resume</title>
+<link rel="stylesheet" href="../node_modules/@fontsource-variable/literata/index.css">
+<style>
+  @page { size: A4; margin: 12.7mm 15mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font: 400 10pt/1.36 "Literata Variable", Georgia, serif; color: #1b1b1b; font-variant-ligatures: none; }
+  a { color: inherit; text-decoration: none; }
+  h1 { font-size: 21pt; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; }
+  .tagline { margin-top: 3pt; }
+  .contact { margin-top: 2pt; color: #444; }
+  h2 { font-size: 10.5pt; font-weight: 700; margin: 8.5pt 0 4pt; padding-bottom: 2pt; border-bottom: .6pt solid #1b1b1b; }
+  .entry + .entry { margin-top: 6.5pt; }
+  .row { display: flex; justify-content: space-between; gap: 12pt; }
+  .row .when { white-space: nowrap; color: #444; }
+  h3 { font-size: 10pt; font-weight: 700; }
+  h3 span { font-weight: 400; }
+  .meta { color: #444; }
+  ul { padding-left: 13pt; margin-top: 1.5pt; }
+  li { margin-top: 1.5pt; }
+  li::marker { color: #777; }
+  mark { background: #ffe08a; color: inherit; }
+  @media screen { body { max-width: 180mm; margin: 13mm auto; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Shivansh Bansal</h1>
+  <p class="tagline">Full-stack engineer building AI products. Data Science student at IIT Madras.</p>
+  <p class="contact">Ambala, India | <a href="mailto:shivanshbansal@myself.com">shivanshbansal@myself.com</a> | <a href="https://github.com/TattvaAI">github.com/TattvaAI</a> | <a href="https://linkedin.com/in/whyshivanshbansal">linkedin.com/in/whyshivanshbansal</a></p>
+</header>
+
+<section>
+  <h2>Experience</h2>
+
+  <div class="entry">
+    <div class="row"><h3>InternCell, <span>Founder and Engineer</span></h3><p class="when">Jun 2026 – Present</p></div>
+    <p class="meta"><a href="https://interncell.com">interncell.com</a> | Next.js, TypeScript, PostgreSQL, Drizzle ORM, Playwright</p>
+    <ul>
+      <li>Launched a six-week applied AI program for undergraduates, building the full path from application to weekly quiz, human review, public portfolio and verifiable certificate.</li>
+      <li>Cut the roster and daily jobs from two or three queries per student to three in total by batching.</li>
+      <li>Designed a Postgres email outbox that stops concurrent workers sending the same message twice, using row leases, SKIP LOCKED and retries with backoff.</li>
+      <li>Closed a security flaw that let any user make themselves an admin, by rejecting roles sent from the browser and checking the database on every admin request.</li>
+      <li>Covered the platform with 321 unit and UI tests that run on every push, plus a browser smoke test.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="row"><h3>Freelance, <span>Full-Stack Engineer</span></h3><p class="when">Jun 2025 – Present</p></div>
+    <p class="meta">Paid clients: Jyoti Cloth House, GlassMax, Snorvet, VK Industries</p>
+    <ul>
+      <li>Built the Instagram automation Jyoti Cloth House runs on its posts and reels, which spots price questions in comments and replies by direct message with product details and a WhatsApp link.</li>
+      <li>Handled questions in English, Hinglish and emoji, filtered duplicate events and retried failed sends with backoff, backed by 77 tests, on Cloudflare Workers and D1.</li>
+      <li>Delivered websites for GlassMax (<a href="https://glassmax.in">glassmax.in</a>), a laboratory glassware maker founded in 1976, Snorvet (<a href="https://snorvet.com">snorvet.com</a>), a wellness and veterinary brand, and VK Industries.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Projects</h2>
+
+  <div class="entry">
+    <div class="row"><h3>Shorts Factory, <span>self-improving video system</span></h3><p class="when">Dec 2026 – Present</p></div>
+    <p class="meta">Python, GitHub Actions, YouTube and Instagram APIs, Whisper, NVIDIA NIM</p>
+    <ul>
+      <li>Built a system that finds topics, renders videos in code, publishes them and measures the results, reaching more than 167,000 views across 36 videos in 13 days.</li>
+      <li>Automated the choice of which format to make next with Bayesian scoring and Thompson sampling, and added a quality gate that blocks videos with unsourced facts, poor audio levels or unclear speech.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="row"><h3>TempMaker, <span>video-to-template engine</span></h3><p class="when">Sep 2026</p></div>
+    <p class="meta"><a href="https://github.com/TattvaAI/tempmaker">github.com/TattvaAI/tempmaker</a> | Python, Swift, OpenCV, Flask</p>
+    <ul>
+      <li>Turned finished videos into editable templates by detecting scenes, reading on-screen text with Apple Vision OCR and inpainting the original text in parallel across CPU cores.</li>
+    </ul>
+  </div>
+
+  <div class="entry">
+    <div class="row"><h3>Workspace Price Prediction, <span>IIT Madras machine learning project</span></h3><p class="when">2026</p></div>
+    <p class="meta">Python, LightGBM, scikit-learn, Kaggle</p>
+    <ul>
+      <li>Predicted one of four price tiers from 279,746 listings with a macro F1 of 0.70, against 0.66 for logistic regression and 0.63 for a decision tree, holding out whole operators to prevent data leakage.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Education</h2>
+  <div class="entry">
+    <div class="row"><h3>IIT Madras, <span>BS in Data Science and Applications (foundation completed 2025)</span></h3><p class="when">2024 – Present</p></div>
+  </div>
+  <div class="entry" style="margin-top:2.5pt">
+    <div class="row"><h3>Government Post Graduate College, Ambala Cantt, <span>BSc in Computer Science</span></h3><p class="when">In progress</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Skills</h2>
+  <p>TypeScript, Python, SQL, React, Next.js, PostgreSQL, Cloudflare Workers, LightGBM, scikit-learn, OpenCV, LLM APIs (Gemini, NVIDIA NIM), Playwright, GitHub Actions</p>
+</section>
+
+<section>
+  <h2>Volunteering and Achievements</h2>
+  <p>Volunteer, Swayam Saksham Society: built and now run its website (<a href="https://swayam-saksham.pages.dev">swayam-saksham.pages.dev</a>)</p>
+  <p>District Chess Champion, 1st place, 2023 | State-level Science Exhibition, 2nd place</p>
+</section>
+
+</body>
+</html>

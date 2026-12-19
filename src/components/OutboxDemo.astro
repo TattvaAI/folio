@@ -1,0 +1,81 @@
+---
+const people = ['Asha', 'Dev', 'Isha', 'Kabir', 'Meera', 'Rohan'];
+---
+
+<div class="demo" data-outbox-demo>
+  <div class="controls">
+    <label><input type="checkbox" checked data-leases /> Use row leases</label>
+    <button type="button" class="button" data-run>Send 6 emails</button>
+  </div>
+  <ul>
+    {people.map((name) => (
+      <li data-row>
+        <span>{name}</span>
+        <span class="marks" data-marks><span class="waiting">Waiting</span></span>
+      </li>
+    ))}
+  </ul>
+  <p class="result" role="status" data-result>Two workers share this queue. Turn leases off to see what goes wrong.</p>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-outbox-demo]')!;
+  const leases = root.querySelector<HTMLInputElement>('[data-leases]')!;
+  const run = root.querySelector<HTMLButtonElement>('[data-run]')!;
+  const result = root.querySelector<HTMLElement>('[data-result]')!;
+  const marks = [...root.querySelectorAll<HTMLElement>('[data-marks]')];
+
+  type Row = { state: 'queued' | 'sending' | 'sent'; sends: number };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  // A real race, slowed down: with leases a worker claims the row before it
+  // sends. Without them the row still looks free until the send has finished.
+  async function worker(name: string, rows: Row[], useLeases: boolean) {
+    for (;;) {
+      const i = rows.findIndex((r) => r.state === 'queued');
+      if (i < 0) return;
+      const row = rows[i];
+      if (useLeases) row.state = 'sending';
+      const mark = document.createElement('span');
+      mark.className = 'mark busy';
+      mark.textContent = `Worker ${name}`;
+      marks[i].append(mark);
+      await wait(260 + Math.random() * 320);
+      row.state = 'sent';
+      row.sends += 1;
+      mark.classList.remove('busy');
+      marks[i].classList.toggle('twice', row.sends > 1);
+    }
+  }
+
+  run.addEventListener('click', async () => {
+    run.disabled = leases.disabled = true;
+    result.textContent = 'Sending';
+    marks.forEach((m) => {
+      m.replaceChildren();
+      m.classList.remove('twice');
+    });
+    const rows: Row[] = marks.map(() => ({ state: 'queued', sends: 0 }));
+    await Promise.all(['A', 'B'].map((n) => worker(n, rows, leases.checked)));
+    const twice = rows.filter((r) => r.sends > 1).length;
+    result.textContent = twice
+      ? `${twice} ${twice === 1 ? 'person' : 'people'} got the same email twice.`
+      : 'Everyone got one email.';
+    run.disabled = leases.disabled = false;
+  });
+</script>
+
+<style>
+  .demo { font-family: var(--sans); background: var(--surface); padding: clamp(1.1rem, 3vw, 1.75rem); border-radius: 6px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+  label { display: inline-flex; align-items: center; gap: .6rem; font-weight: 600; cursor: pointer; }
+  input { width: 1.25rem; height: 1.25rem; accent-color: var(--ink); }
+  ul { list-style: none; margin: 1.1rem 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: 4.5rem 1fr; align-items: center; min-height: 2.75rem; }
+  .marks { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .waiting { color: var(--soft); }
+  .demo :global(.mark) { background: var(--ink); color: var(--surface); padding: .15rem .7rem; border-radius: 99px; font-size: .9375rem; }
+  .demo :global(.mark.busy) { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .demo :global(.twice .mark) { background: var(--red); }
+  .result { margin: .9rem 0 0; font-weight: 600; min-height: 3em; }
+</style>

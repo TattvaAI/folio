@@ -1,0 +1,86 @@
+---
+import { curve, formats } from '../lib/formats';
+---
+
+<div class="demo" data-format-demo>
+  <ul>
+    {formats.map((f) => (
+      <li data-format={f.id}>
+        <span class="name">{f.name}</span>
+        <span class="plot" aria-hidden="true">
+          <svg viewBox="0 0 100 30" preserveAspectRatio="none"><path d={curve(f.mean, f.sd)} /></svg>
+          <i data-dot hidden></i>
+        </span>
+        <span class="count" data-count>{Math.round(f.pBest * 100)}% likely best</span>
+      </li>
+    ))}
+  </ul>
+  <p class="axis" aria-hidden="true"><span>Worse than usual</span><span>Better than usual</span></p>
+  <div class="controls">
+    <button type="button" class="button" data-pick="1">Pick the next video</button>
+    <button type="button" class="plain" data-pick="100">Pick 100 times</button>
+  </div>
+  <p class="result" role="status" data-result>Each curve is a guess at how well a format will do. Wide means unsure.</p>
+</div>
+
+<script>
+  import { draw, formats, toPercent } from '../lib/formats';
+
+  const root = document.querySelector<HTMLElement>('[data-format-demo]')!;
+  const result = root.querySelector<HTMLElement>('[data-result]')!;
+  const rows = formats.map((f) => root.querySelector<HTMLElement>(`[data-format="${f.id}"]`)!);
+  const wins = formats.map(() => 0);
+
+  function pick(times: number) {
+    let draws: number[] = [];
+    let best = 0;
+    for (let n = 0; n < times; n++) {
+      draws = formats.map((f) => draw(f.mean, f.sd));
+      best = draws.indexOf(Math.max(...draws));
+      wins[best] += 1;
+    }
+    const total = wins.reduce((a, b) => a + b, 0);
+    rows.forEach((row, i) => {
+      const dot = row.querySelector<HTMLElement>('[data-dot]')!;
+      dot.hidden = false;
+      dot.style.left = `${toPercent(draws[i])}%`;
+      row.classList.toggle('won', i === best);
+      row.querySelector('[data-count]')!.textContent = `Picked ${wins[i]} of ${total}`;
+    });
+    const top = formats[wins.indexOf(Math.max(...wins))];
+    result.textContent =
+      times === 1
+        ? `${formats[best].name} drew the highest score, so it gets made next.`
+        : `After ${total} picks, ${top.name} leads, but the others still get tried.`;
+  }
+
+  root.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach((b) =>
+    b.addEventListener('click', () => pick(Number(b.dataset.pick))),
+  );
+</script>
+
+<style>
+  .demo { font-family: var(--sans); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 9.5rem 1fr 8.5rem; gap: 1rem; align-items: end; }
+  .name { font-weight: 600; padding-bottom: .35rem; }
+  .count { padding-bottom: .35rem; text-align: right; font-variant-numeric: tabular-nums; }
+  .plot { position: relative; height: 4.25rem; border-bottom: 2px solid var(--ink); }
+  svg { display: block; width: 100%; height: 100%; }
+  path { fill: var(--tint); }
+  .won path { fill: var(--mark); }
+  i { position: absolute; bottom: -8px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--accent); }
+  .won .name, .won .count { color: var(--accent); }
+  .axis { display: flex; justify-content: space-between; margin: .7rem 9.5rem 0 10.5rem; font-size: .9375rem; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: 1.5rem; }
+  .result { margin: 1rem 0 0; min-height: 3em; }
+  @media (prefers-reduced-motion: no-preference) {
+    i { transition: left .45s cubic-bezier(.2, .9, .3, 1.15); }
+    path { transition: fill .2s; }
+  }
+  @media (max-width: 40rem) {
+    li { grid-template-columns: 1fr auto; gap: 0 1rem; margin-top: .9rem; }
+    .plot { grid-column: 1 / -1; grid-row: 2; height: 3.25rem; }
+    .axis { margin-inline: 0; }
+  }
+</style>

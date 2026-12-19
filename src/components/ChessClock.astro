@@ -1,0 +1,77 @@
+---
+// A chess clock. One dial shows the time in Ambala, the other the visitor's time.
+// Pressing it ends your turn and switches the page between white and black.
+const dial = (cx: number) => ({ cx, ticks: Array.from({ length: 12 }, (_, i) => i * 30) });
+---
+
+<button type="button" class="clock" aria-pressed="false" aria-label="Play as black (dark theme)" data-clock>
+  <svg viewBox="0 0 132 72" aria-hidden="true">
+    <rect class="plunger white" x="26" y="3" width="16" height="16" rx="4" />
+    <rect class="plunger black" x="90" y="3" width="16" height="16" rx="4" />
+    <path class="case" d="M8 16h116a6 6 0 0 1 6 6v36a10 10 0 0 1-10 10H12A10 10 0 0 1 2 58V22a6 6 0 0 1 6-6Z" />
+    {[dial(34), dial(98)].map(({ cx, ticks }, i) => (
+      <g transform={`translate(${cx} 42)`} data-dial={i}>
+        <circle class="face" r="21" />
+        {ticks.map((a) => <line class="tick" y1="-18.500" y2={a % 90 ? -16.5 : -14.5} transform={`rotate(${a})`} />)}
+        <line class="hand hour" y1="2" y2="-9" data-hour />
+        <line class="hand" y1="3" y2="-14.500" data-minute />
+        <circle class="pin" r="1.800" />
+      </g>
+    ))}
+  </svg>
+  <span class="times"><span data-home>Ambala</span><span data-you>You</span></span>
+</button>
+
+<script>
+  const clock = document.querySelector<HTMLButtonElement>('[data-clock]')!;
+  const root = document.documentElement;
+
+  function showTime() {
+    const now = new Date();
+    const zones = [['home', 'Ambala', 'Asia/Kolkata'], ['you', 'You', undefined]] as const;
+    zones.forEach(([key, label, timeZone], i) => {
+      const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }).format(now);
+      const [h, m] = parts.split(':').map(Number);
+      const face = clock.querySelector(`[data-dial="${i}"]`)!;
+      face.querySelector('[data-hour]')!.setAttribute('transform', `rotate(${(h % 12) * 30 + m / 2})`);
+      face.querySelector('[data-minute]')!.setAttribute('transform', `rotate(${m * 6})`);
+      clock.querySelector(`[data-${key}]`)!.textContent = `${label} ${parts}`;
+    });
+  }
+  showTime();
+  setInterval(showTime, 15_000);
+
+  function show() {
+    const black = root.dataset.side === 'black';
+    clock.setAttribute('aria-pressed', String(black));
+    clock.setAttribute('aria-label', black ? 'Play as white (light theme)' : 'Play as black (dark theme)');
+  }
+  show();
+  clock.addEventListener('click', () => {
+    root.dataset.side = root.dataset.side === 'black' ? 'white' : 'black';
+    try { localStorage.setItem('side', root.dataset.side); } catch {}
+    show();
+    dispatchEvent(new Event('sidechange'));
+  });
+</script>
+
+<style>
+  .clock { border: 0; background: none; padding: 0; color: inherit; font: 500 .875rem/1.2 var(--sans); cursor: pointer; width: 9.25rem; }
+  svg { display: block; width: 7.5rem; margin-inline: auto; overflow: visible; }
+  .case { fill: #5b3620; }
+  .face { fill: #f6f1de; }
+  .tick { stroke: #10271c; stroke-width: 1.1; }
+  .hand { stroke: #10271c; stroke-width: 1.7; stroke-linecap: round; }
+  .hour { stroke-width: 2.8; }
+  .pin { fill: #c8391f; }
+  .plunger { fill: #c9a44a; transition: transform .16s ease-out; }
+  .plunger.white { transform: translateY(8px); }
+  :global([data-side='black']) .plunger.white { transform: none; }
+  :global([data-side='black']) .plunger.black { transform: translateY(8px); }
+  .clock:active svg { transform: translateY(1px); }
+  .times { display: flex; justify-content: space-between; margin-top: .3rem; font-variant-numeric: tabular-nums; white-space: nowrap; gap: .5rem; }
+  @media (max-width: 56.24rem) {
+    .clock, svg { width: 5.25rem; }
+    .times { display: none; }
+  }
+</style>
