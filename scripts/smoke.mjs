@@ -24,9 +24,11 @@ async function layout(width) {
   const { page, errors } = await open(width);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 0, `${width}px: page is ${overflow}px too wide`);
-  for (const img of await page.locator('img').all()) await img.scrollIntoViewIfNeeded();
+  const images = page.locator('img:visible'); // each width hides the other layout's images
+  assert.ok((await images.count()) >= 3, `${width}px: client sites are shown`);
+  for (const img of await images.all()) await img.scrollIntoViewIfNeeded();
   await page.waitForLoadState('networkidle');
-  const broken = await page.locator('img').evaluateAll((all) => all.filter((i) => !i.naturalWidth).map((i) => i.alt));
+  const broken = await images.evaluateAll((all) => all.filter((i) => !i.naturalWidth).map((i) => i.src));
   assert.deepEqual(broken, [], `${width}px: broken images`);
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   if (shots) await page.screenshot({ path: join(shots, `page-${width}.png`), fullPage: true });
@@ -82,14 +84,74 @@ async function board() {
   assert.deepEqual(errors, []);
 }
 
+const phone = { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true };
+const settle = (page, id) => page.waitForFunction((s) => Math.abs(document.querySelector(s).getBoundingClientRect().top) < 5, id);
+
+/** Every project opens its own details in the drawer, and gets them back. */
+async function drawers() {
+  const { page, errors } = await open(390, phone);
+  const drawer = page.locator('[data-drawer]');
+  for (const id of await page.locator('[data-move]').evaluateAll((all) => all.map((s) => s.id))) {
+    await page.evaluate((s) => document.getElementById(s).scrollIntoView({ behavior: 'instant' }), id);
+    assert.equal(await page.locator(`#${id} [data-body]`).isVisible(), false, `${id}: details start hidden`);
+    await page.locator(`#${id} [data-open]`).tap();
+    assert.equal(await drawer.locator('h2').textContent(), await page.locator(`#${id} h2`).first().textContent());
+    assert.equal(await drawer.locator('[data-body]').isVisible(), true, id);
+    const wide = await drawer.evaluate((d) => d.querySelector('[data-inside]').scrollWidth - d.clientWidth);
+    assert.ok(wide <= 0, `${id}: drawer is ${wide}px too wide`);
+    for (const img of await drawer.locator('img').all()) {
+      await img.scrollIntoViewIfNeeded();
+      await img.evaluate((i) => i.decode()); // throws if it is broken
+    }
+    await drawer.locator('[data-close]').tap();
+    await drawer.waitFor({ state: 'hidden' });
+    assert.equal(await page.locator(`#${id} .sheet > [data-body]`).count(), 1, `${id}: details come back`);
+  }
+  assert.deepEqual(errors, []);
+}
+
+/** Swiping the top of the drawer down closes it, and a demo works inside it. */
+async function swipe() {
+  const { page } = await open(390, phone);
+  const drawer = page.locator('[data-drawer]');
+  await page.evaluate(() => document.querySelector('#automation').scrollIntoView({ behavior: 'instant' }));
+  await page.locator('#automation [data-open]').tap();
+  await drawer.locator('#comment').fill('love this colour');
+  await drawer.locator('#comment').press('Enter');
+  assert.equal(await drawer.locator('[data-answer]').isVisible(), false);
+  await page.waitForTimeout(500);
+  const grip = await drawer.locator('[data-grip]').boundingBox();
+  const drag = async (distance) => {
+    await page.mouse.move(150, grip.y + 20);
+    await page.mouse.down();
+    await page.mouse.move(150, grip.y + 20 + distance, { steps: 8 });
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+  };
+  await drag(40);
+  assert.equal(await drawer.evaluate((d) => d.open), true, 'a small pull springs back');
+  await drag(220);
+  assert.equal(await drawer.evaluate((d) => d.open), false, 'a long pull closes it');
+}
+
+async function rail() {
+  const { page } = await open(390, phone);
+  await page.locator('[data-piece="3"]').tap();
+  await settle(page, '#tempmaker');
+  assert.equal(await page.locator('[data-piece][aria-current]').getAttribute('href'), '#tempmaker');
+  await page.evaluate(() => document.querySelector('#story').scrollIntoView({ behavior: 'instant' }));
+  await page.locator('[data-rail]').waitFor({ state: 'hidden' });
+}
+
 async function clock() {
-  const { page } = await open(1280, { colorScheme: 'light' });
+  const { page } = await open(1280);
   const side = () => page.evaluate(() => document.documentElement.dataset.side);
-  assert.equal(await side(), 'white');
-  await page.locator('[data-clock]').click();
   assert.equal(await side(), 'black');
+  await page.locator('[data-clock]').click();
+  assert.equal(await side(), 'white');
   await page.reload();
-  assert.equal(await side(), 'black', 'the side is remembered');
+  assert.equal(await side(), 'white', 'the side is remembered');
 }
 
 async function links() {
@@ -100,7 +162,7 @@ async function links() {
   for (const id of anchors) assert.equal(await page.locator(id).count(), 1, id);
 }
 
-const checks = { 'layout 360': () => layout(360), 'layout 768': () => layout(768), 'layout 1440': () => layout(1440), priceDemo, outboxDemo, formatDemo, board, clock, links };
+const checks = { 'layout 360': () => layout(360), 'layout 768': () => layout(768), 'layout 1440': () => layout(1440), priceDemo, outboxDemo, formatDemo, board, drawers, swipe, rail, clock, links };
 try {
   const results = await Promise.allSettled(Object.values(checks).map((run) => run()));
   results.forEach((r, i) => console.log(`${r.status === 'fulfilled' ? 'ok  ' : 'FAIL'} ${Object.keys(checks)[i]}${r.reason ? `\n     ${r.reason.message}` : ''}`));

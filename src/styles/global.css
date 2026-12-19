@@ -1,7 +1,9 @@
 /* A tournament hall: green board, ivory pieces, and a clock you press to switch sides. */
 :root {
   color-scheme: light;
-  --ground: #d6e4d5;
+  --ground: #cfdfcf;
+  --glow: #f3f8ee;
+  --raised: #e0ebde;
   --surface: #f4f9f1;
   --ink: #10271c;
   --soft: #45604f;
@@ -14,7 +16,9 @@
 }
 :root[data-side='black'] {
   color-scheme: dark;
-  --ground: #0d2219;
+  --ground: #0b1e16;
+  --glow: #234b39;
+  --raised: #122c21;
   --surface: #17362a;
   --ink: #e8f1e4;
   --soft: #a5bfae;
@@ -40,13 +44,18 @@ h3 { font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
 p { margin: 0; max-width: 34em; text-wrap: pretty; }
 p + p { margin-top: 1em; }
 
-.button { display: inline-block; border: 0; border-radius: 10px; background: var(--ink); color: var(--surface); padding: .75rem 1.25rem; font: 650 1.0625rem/1.3 var(--sans); text-decoration: none; cursor: pointer; }
+.button { display: inline-block; border: 0; border-radius: 99px; background: var(--ink); color: var(--ground); padding: .8rem 1.4rem; font: 650 1.0625rem/1.3 var(--sans); text-decoration: none; cursor: pointer; }
 .button:hover { background: var(--accent); }
 .button:disabled { background: var(--soft); cursor: progress; }
 .plain { border: 0; background: none; color: inherit; padding: .5rem 0; font: 650 1.0625rem/1.3 var(--sans); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; }
 
 .skip { position: absolute; left: var(--gutter); top: -6rem; z-index: 9; }
 .skip:focus { top: 1rem; }
+
+@media (max-width: 56.24rem) {
+  html { scroll-snap-type: y proximity; }
+  html:has(dialog[open]) { overflow: hidden; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

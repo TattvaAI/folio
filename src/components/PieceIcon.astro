@@ -1,0 +1,10 @@
+---
+import { silhouette, type Kind } from '../scene/profiles';
+interface Props { kind: Kind }
+---
+
+<svg viewBox="-.5 -2.32 1 2.34" aria-hidden="true"><path d={silhouette(Astro.props.kind)} /></svg>
+
+<style>
+  svg { display: block; width: 1.1rem; height: 2.5rem; fill: currentColor; overflow: visible; }
+</style>

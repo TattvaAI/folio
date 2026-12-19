@@ -1,0 +1,105 @@
+---
+// The details of a project on a phone. It borrows the section's own content while it is
+// open, so nothing is written twice. Swipe the top down, tap outside or press the cross.
+---
+
+<dialog class="drawer" aria-labelledby="drawer-title" data-drawer>
+  <div class="grip" data-grip>
+    <h2 id="drawer-title"></h2>
+    <button type="button" aria-label="Close" data-close>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
+    </button>
+  </div>
+  <div class="inside" data-inside></div>
+</dialog>
+
+<script>
+  const drawer = document.querySelector<HTMLDialogElement>('[data-drawer]')!;
+  const title = drawer.querySelector('h2')!;
+  const inside = drawer.querySelector<HTMLElement>('[data-inside]')!;
+  const grip = drawer.querySelector<HTMLElement>('[data-grip]')!;
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let home: HTMLElement | null = null;
+  let offset = 0;
+
+  function slide(from: string, to: string, duration: number) {
+    const easing = 'cubic-bezier(.22, .9, .28, 1)';
+    return drawer.animate([{ transform: from }, { transform: to }], { duration: still.matches ? 0 : duration, easing, fill: 'forwards' }).finished;
+  }
+
+  function open(section: HTMLElement) {
+    home = section.querySelector<HTMLElement>('.sheet')!;
+    title.textContent = home.querySelector('h2')!.textContent;
+    inside.append(home.querySelector('[data-body]')!);
+    inside.scrollTop = 0;
+    drawer.classList.remove('leaving');
+    drawer.showModal();
+    slide('translateY(100%)', 'none', 460);
+  }
+
+  /** Put the content back where it came from. */
+  function restore() {
+    const body = inside.firstElementChild;
+    if (home && body) home.append(body);
+    home = null;
+    offset = 0;
+    drawer.getAnimations().forEach((a) => a.cancel());
+  }
+
+  async function close() {
+    if (drawer.classList.contains('leaving')) return;
+    drawer.classList.add('leaving');
+    await slide(`translateY(${offset}px)`, 'translateY(100%)', 280);
+    drawer.close();
+  }
+
+  document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((b) =>
+    b.addEventListener('click', () => open(b.closest<HTMLElement>('[data-move]')!)),
+  );
+  drawer.querySelector('[data-close]')!.addEventListener('click', close);
+  drawer.addEventListener('click', (e) => e.target === drawer && close());
+  drawer.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    close();
+  });
+  drawer.addEventListener('close', restore);
+  // Turning a tablet can bring back the wide layout, which shows the details itself.
+  matchMedia('(max-width: 56.24rem)').addEventListener('change', (e) => !e.matches && drawer.open && drawer.close());
+
+  let start: { y: number; time: number } | null = null;
+  grip.addEventListener('pointerdown', (e) => {
+    if ((e.target as Element).closest('button')) return;
+    start = { y: e.clientY, time: e.timeStamp };
+    grip.setPointerCapture(e.pointerId);
+  });
+  grip.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    offset = Math.max(0, e.clientY - start.y);
+    slide(`translateY(${offset}px)`, `translateY(${offset}px)`, 0);
+  });
+  const release = (e: PointerEvent) => {
+    if (!start) return;
+    const speed = offset / Math.max(1, e.timeStamp - start.time);
+    start = null;
+    if (offset > 110 || (offset > 20 && speed > 0.5)) return close();
+    slide(`translateY(${offset}px)`, 'none', 260);
+    offset = 0;
+  };
+  grip.addEventListener('pointerup', release);
+  grip.addEventListener('pointercancel', release);
+</script>
+
+<style>
+  .drawer { width: 100%; max-width: 40rem; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 28px 28px 0 0; background: var(--raised); color: var(--ink); overflow: hidden; }
+  .drawer[open] { display: flex; flex-direction: column; }
+  .drawer::backdrop { background: rgb(5 16 11 / .55); animation: dim .4s ease-out; transition: opacity .28s; }
+  .drawer.leaving::backdrop { opacity: 0; }
+  @keyframes dim { from { opacity: 0; } }
+  .grip { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.6rem .75rem .6rem var(--gutter); touch-action: none; cursor: grab; }
+  .grip::before { content: ''; position: absolute; top: .6rem; left: 50%; width: 2.5rem; height: 5px; margin-left: -1.25rem; border-radius: 9px; background: var(--ink); opacity: .22; }
+  h2 { font-size: 1.625rem; line-height: 1.1; letter-spacing: -.02em; }
+  button { flex: none; width: 2.75rem; height: 2.75rem; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+  svg { display: block; width: 1.5rem; margin: auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .inside { overflow-y: auto; overscroll-behavior: contain; padding: .25rem var(--gutter) calc(2.5rem + env(safe-area-inset-bottom)); }
+  .drawer .inside > :global([data-body]) { margin-top: .75rem; }
+</style>
