@@ -4,7 +4,7 @@
 
 A portfolio on a 3D chessboard. Each light piece is a project, and scrolling plays the moves. At the end, you can play a game against the site.
 
-![Portfolio preview: a chessboard set up for a game](public/share.jpg)
+[![The portfolio home page: my name above a green chessboard with light and dark pieces](.github/preview.webp)](https://shivanshbansal.is-a.dev)
 
 - **The board** is drawn with Three.js. Weaker devices get pictures of it instead.
 - **The chess engine** is written in TypeScript, uses a negamax search and runs in a web worker.
