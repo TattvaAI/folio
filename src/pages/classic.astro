@@ -1,0 +1,365 @@
+---
+import '@fontsource-variable/anek-latin/wdth.css';
+import '../styles/global.css';
+import '../styles/classic.css';
+import ChessClock from '../components/ChessClock.astro';
+import Drawer from '../components/Drawer.astro';
+import Head from '../components/Head.astro';
+import PieceIcon from '../components/PieceIcon.astro';
+import Projects from '../components/Projects.astro';
+import { email, pieces, resume, story } from '../data/site';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head theme="#0b1e16" />
+    <script is:inline>
+      // Before first paint, so the page never flashes the wrong side or the wrong layout.
+      document.documentElement.dataset.live = '';
+      if ('showModal' in HTMLDialogElement.prototype) document.documentElement.dataset.drawers = '';
+      try {
+        document.documentElement.dataset.side =
+          localStorage.getItem('side') || 'black'; // the board is lit for the dark; the clock switches it
+      } catch { document.documentElement.dataset.side = 'black'; }
+    </script>
+  </head>
+  <body>
+    <a class="button skip" href="#interncell">Skip to my work</a>
+
+    <header>
+      <nav aria-label="Main">
+        <a href="#interncell">Work</a>
+        <a href="#story">Story</a>
+        <a href={resume}>Resume</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <ChessClock />
+    </header>
+    <nav class="index away" aria-label="Projects" data-index>
+      {pieces.map((p, i) => (
+        <a href={`#${p.id}`} data-piece={i}><PieceIcon kind={p.piece} /><span>{p.name}</span></a>
+      ))}
+    </nav>
+
+    <div class="glow"></div>
+    <div class="stage" aria-hidden="true"><canvas id="board"></canvas></div>
+
+    <main>
+
+        <div class="hero" data-hero>
+          <h1>Shivansh Bansal</h1>
+          <div class="pitch">
+            <p>
+              I build AI products, web platforms and automation, from the database to the design. Each light piece is
+              something I made. Pick one up.
+            </p>
+            <ul class="pieces" data-rail>
+              {pieces.map((p, i) => (
+                <li>
+                  <a href={`#${p.id}`} data-piece={i}>
+                    <span class="glyph"><PieceIcon kind={p.piece} /></span>
+                    <span class="label"><b>{p.name}</b><br />{p.kind}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <Projects />
+
+      <section class="story" id="story" data-story>
+        {story.map((_, i) => <i class="snap" style={`--i: ${i}`}></i>)}
+        <div class="pane">
+          <div class="words" data-words>
+            <h2>The game so far</h2>
+            <p>A pawn that makes it across the board becomes a queen.</p>
+            <ol>
+              {story.map(([when, what], i) => (
+                <li data-event><span class="square" aria-hidden="true">b{i + 2}</span><span class="when">{when}</span><span class="what">{what}</span></li>
+              ))}
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer id="contact">
+      <div class="ending" data-ending>
+        <h2>Your move.</h2>
+        <div class="offer">
+          <p>I'm open to internships, engineering roles and client projects. Tell me what you need built.</p>
+          <p class="links">
+            <a class="button" href={`mailto:${email}`}>{email}</a>
+            <a href={resume}>Resume</a>
+            <a href="https://github.com/TattvaAI">GitHub</a>
+            <a href="https://linkedin.com/in/whyshivanshbansal">LinkedIn</a>
+            <a class="version" href="/">Night match version</a>
+          </p>
+        </div>
+      </div>
+      <div class="room" data-room></div>
+    </footer>
+    <Drawer />
+
+    <script>
+      import { canDraw, remember } from '../scene/support';
+
+      const root = document.documentElement;
+      const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
+      const rail = document.querySelector<HTMLElement>('[data-rail]')!;
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('.pieces [data-piece], .index [data-piece]')];
+      const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+      const moves = [...document.querySelectorAll<HTMLElement>('[data-move]')];
+      const story = document.querySelector<HTMLElement>('[data-story]')!;
+      const events = [...story.querySelectorAll<HTMLElement>('[data-event]')];
+      const contact = document.querySelector<HTMLElement>('#contact')!;
+      const room = document.querySelector<HTMLElement>('[data-room]')!;
+      const index = document.querySelector<HTMLElement>('[data-index]')!;
+      const header = document.querySelector<HTMLElement>('header')!;
+      const floor = document.querySelector<HTMLElement>('.stage')!;
+      const words = story.querySelector<HTMLElement>('[data-words]')!;
+      const captions = [hero.querySelector<HTMLElement>('.pitch')!, ...moves.map((m) => m.querySelector<HTMLElement>('.sheet')!), ...events.map(() => words), document.querySelector<HTMLElement>('[data-ending]')!];
+      const END = captions.length - 1;
+      let stage = 0;
+      const phone = matchMedia('(max-width: 56.24rem)');
+      const sideways = matchMedia('(max-width: 56.24rem) and (max-height: 30rem)');
+      const clamp = (n: number) => Math.max(0, Math.min(1, n));
+      let board: Pick<import('../scene/board').Board, 'setStage' | 'setHover' | 'setDark' | 'setRoom'> | undefined;
+
+      // Scrolling drives the board. On a phone a section is exactly one screen, so the next
+      // move plays out as it comes in, and its words fade up once the piece has landed.
+      function follow() {
+        const screen = phone.matches ? moves[0].offsetHeight : innerHeight;
+        const [from, to] = phone.matches ? [1, 0] : [0.75, 0.1];
+        const top = (el: HTMLElement) => el.getBoundingClientRect().top / screen;
+        const arrive = (el: HTMLElement) => clamp((from - top(el)) / (from - to));
+        // Each move as it comes in, then a square for each event while the story holds still.
+        const walked = clamp(-story.getBoundingClientRect().top / (story.offsetHeight - innerHeight)) * (events.length - 1);
+        stage = [...moves, story].reduce((sum, el) => sum + arrive(el), 0) + walked + arrive(contact);
+        board?.setStage(stage);
+        [hero, ...moves, story].forEach((el) => {
+          const at = el === story && top(el) < 0 ? Math.min(0, el.getBoundingClientRect().bottom / screen - 1) : top(el);
+          el.style.setProperty('--show', clamp(at > 0 ? (0.45 - at) / 0.33 : (at + 0.36) / 0.28).toFixed(3));
+        });
+        events.forEach((el, i) => {
+          el.classList.toggle('now', i === Math.round(walked));
+          el.classList.toggle('done', i < Math.round(walked));
+        });
+        const current = Math.round(stage) - 1;
+        links.forEach((l) => (Number(l.dataset.piece) === current ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')));
+        // The soft floor under the words rises to fit whichever caption is showing.
+        root.style.setProperty('--words', reach(captions[Math.min(END, Math.round(stage))]));
+        rail.classList.toggle('away', stage > moves.length + 0.4);
+        index.classList.toggle('away', stage < 0.6 || stage > END - 0.6);
+        header.classList.toggle('over', stage > moves.length + 0.5 && stage < END - 0.5);
+      }
+      // How far the words reach up from the bottom of the screen.
+      const reach = (caption: HTMLElement) =>
+        `${Math.round(caption.parentElement!.getBoundingClientRect().bottom - caption.getBoundingClientRect().top)}px`;
+      // The board fits itself into the room left for it, as it will be at the bottom of the page.
+      function measure() {
+        root.style.setProperty('--offer', reach(captions[END]));
+        const box = room.getBoundingClientRect();
+        const lift = innerHeight - contact.getBoundingClientRect().bottom;
+        board?.setRoom({ x: box.left, y: box.top + lift, width: box.width, height: box.height });
+      }
+      let queued = 0;
+      const queue = () => (queued ||= requestAnimationFrame(() => ((queued = 0), follow())));
+      addEventListener('scroll', queue, { passive: true });
+      addEventListener('resize', () => (measure(), queue()));
+      document.fonts?.ready.then(() => (measure(), queue()));
+      follow();
+
+      const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
+      const paint = () => {
+        bar.content = getComputedStyle(root).getPropertyValue('--ground').trim();
+        board?.setDark(root.dataset.side === 'black');
+      };
+      paint();
+      addEventListener('sidechange', paint);
+
+      async function useStills() {
+        const { createStills } = await import('../scene/stills');
+        const still = createStills(floor, () => phone.matches && !sideways.matches);
+        board = { ...still, setRoom: () => {} };
+        follow();
+        root.dataset.board = 'stills';
+      }
+
+      function struggle() {
+        remember();
+        useStills();
+      }
+
+      if (!canDraw()) useStills();
+      else import('../scene/board')
+        .then(async ({ createBoard }) => {
+          board = await createBoard(canvas, {
+            onStruggle: struggle,
+            onHover: (index) => links.forEach((l) => l.classList.toggle('lifted', Number(l.dataset.piece) === index)),
+            onPick: (index) => links[index].click(),
+          });
+          links.forEach((l) => {
+            const i = Number(l.dataset.piece);
+            l.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && board!.setHover(i));
+            l.addEventListener('pointerleave', () => board!.setHover(-1));
+            l.addEventListener('focus', () => board!.setHover(i));
+            l.addEventListener('blur', () => board!.setHover(-1));
+          });
+          paint();
+          measure();
+          follow();
+          root.dataset.board = 'ready';
+        })
+        .catch((e) => (e?.message === 'too slow' ? struggle() : useStills()));
+    </script>
+  </body>
+</html>
+
+<style>
+  /* Always in reach, over the board and never over the words. */
+  header { position: fixed; inset: 0 0 auto; z-index: 5; display: flex; justify-content: flex-end; gap: 2.75rem; align-items: start; padding: 1.25rem var(--gutter); pointer-events: none; }
+  header > :global(*) { pointer-events: auto; }
+  nav { display: flex; gap: 1.5rem; font-weight: 600; }
+  nav a { padding: .35rem 0; text-decoration: none; }
+  nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+
+  /* In the story the pieces stand taller than the page, so they fade out behind the links. */
+  header::before { content: ''; position: absolute; z-index: -1; inset: 0 0 auto 40vw; height: 9.5rem; background: linear-gradient(var(--ground) 30%, color-mix(in srgb, var(--ground) 80%, transparent) 58%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16vw); opacity: 0; transition: opacity .4s; }
+  header.over::before { opacity: 1; }
+  .index { position: fixed; z-index: 5; right: 1rem; top: 50%; transform: translateY(-50%); flex-direction: column; gap: 0; padding: .5rem 0; border-radius: 6px; background: color-mix(in srgb, var(--ground) 90%, transparent); transition: opacity .35s, visibility .35s; }
+  .index.away { opacity: 0; visibility: hidden; }
+  .index a { position: relative; display: grid; place-items: end center; width: 2.75rem; height: 3.1rem; padding: 0 0 .3rem; }
+  .index :global(svg) { opacity: .5; transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.2, .9, .3, 1.3), opacity .3s; }
+  .index a:is([aria-current], :hover, :focus-visible, .lifted) :global(svg) { opacity: 1; }
+  .index a[aria-current] :global(svg) { transform: scale(1.14); }
+  .index span { position: absolute; right: 100%; bottom: .45rem; padding: .15rem .6rem; border-radius: 4px; background: var(--ink); color: var(--ground); font-size: 1rem; line-height: 1.4; white-space: nowrap; opacity: 0; transition: opacity .15s; pointer-events: none; }
+  .index a:is(:hover, :focus-visible) span { opacity: 1; }
+
+  /* One board behind the whole page. The name sits between the light and the pieces. */
+  .glow, .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; }
+  .glow { z-index: 0; background: radial-gradient(70% 60% at 68% 42%, var(--glow), transparent); pointer-events: none; }
+  .stage { z-index: 2; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; opacity: 0; transition: opacity .6s; }
+  :global([data-board='ready']) canvas { opacity: 1; }
+  :global([data-board='stills']) canvas { visibility: hidden; }
+  .stage :global(.still) { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s; pointer-events: none; }
+  .stage :global(.still.on) { opacity: 1; }
+
+  .hero { height: 100svh; min-height: 40rem; padding: 8rem var(--gutter) 2.5rem; display: flex; flex-direction: column; justify-content: space-between; }
+  h1 { position: relative; z-index: 1; font-size: 10.2vw; font-weight: 800; font-stretch: 125%; line-height: .86; letter-spacing: -.045em; white-space: nowrap; }
+  .pitch { position: relative; z-index: 3; pointer-events: none; max-width: 26rem; }
+  .pitch > p { max-width: min(26rem, 33vw); font-size: 1.375rem; line-height: 1.4; }
+  .pitch a { pointer-events: auto; }
+  .pieces { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem 1.5rem; }
+  .pieces a { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; text-decoration: none; line-height: 1.2; font-size: 1.0625rem; }
+  .glyph { width: 2rem; display: grid; place-items: center; transition: transform .3s cubic-bezier(.2, .9, .3, 1.3); }
+  .pieces a:is(:hover, :focus-visible, .lifted) .glyph { transform: translateY(-6px); }
+  .pieces a:is(:hover, :focus-visible, .lifted) b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
+
+  /* The story holds still while a pawn walks up the board beside it. */
+  .story { position: relative; z-index: 3; pointer-events: none; }
+  .story h2 + p { margin-top: 1.1rem; font-size: 1.4375rem; line-height: 1.4; }
+  .story ol { margin: clamp(1.5rem, 4.5vh, 3rem) 0 0; padding: 0; list-style: none; }
+  .story li { display: grid; grid-template-columns: 2.75rem 6rem 1fr; gap: .5rem; padding: clamp(.4rem, 1.2vh, .8rem) 0; font-size: 1.25rem; line-height: 1.3; transition: color .35s; }
+  .square { font-variant-numeric: tabular-nums; }
+  .when { font-weight: 700; }
+  .pane { position: relative; width: 47vw; padding: 8rem clamp(2rem, 4vw, 4rem) 8rem var(--gutter); display: flex; flex-direction: column; justify-content: center; }
+  .pane::before { content: ''; position: absolute; z-index: -1; inset: 0 -16vw 0 0; background: var(--sheet); }
+  .words { pointer-events: auto; }
+  .snap { display: none; }
+  :global([data-live]) .story { --step: 32svh; height: calc(100svh + 6 * var(--step)); }
+  :global([data-live]) .pane { position: sticky; top: 0; height: 100svh; padding-block: 0; }
+  :global([data-live]) .story li { color: var(--soft); }
+  :global([data-live]) .story li.now { color: var(--ink); }
+  :global([data-live]) .square { position: relative; z-index: 0; }
+  :global([data-live]) .square::before { content: ''; position: absolute; z-index: -1; inset: -.2rem auto -.2rem -.5rem; width: 2.35rem; border-radius: 4px; background: var(--mark); opacity: 0; transition: opacity .35s; }
+  :global([data-live]) .now .square { color: #10271c; font-weight: 700; }
+  :global([data-live]) .now .square::before { opacity: 1; }
+
+  footer { position: relative; height: 100svh; min-height: 44rem; pointer-events: none; }
+  .ending { height: 100%; padding: 8.5rem var(--gutter) 2.5rem; display: flex; flex-direction: column; }
+  footer h2 { position: relative; z-index: 1; font-size: 11.5vw; font-weight: 800; font-stretch: 125%; letter-spacing: -.045em; line-height: .86; }
+  .offer { position: relative; z-index: 3; max-width: 25rem; margin: auto 0; }
+  .offer > p { font-size: 1.375rem; line-height: 1.4; }
+  .offer .links { max-width: none; width: max-content; }
+  footer .links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; margin-top: 1.5rem; font-size: 1.1875rem; font-weight: 650; }
+  footer a { pointer-events: auto; }
+  footer .version { flex-basis: 100%; font-size: 1.0625rem; font-weight: 500; color: var(--soft); }
+  .room { position: absolute; z-index: 3; right: 1.5vw; bottom: 1.25rem; width: 53vw; top: calc(7.5rem + 9.2vw); padding: .8rem; }
+
+  @media (max-width: 56.24rem) {
+    .glow { background: radial-gradient(90% 46% at 50% 34%, var(--glow), transparent); }
+    /* The words always sit on this, so the picture never needs a hard edge. */
+.stage { overflow: clip; }
+    .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateY(calc(100svh - var(--words, 40svh) - 12svh)); transition: transform .6s cubic-bezier(.3, .8, .3, 1); background: linear-gradient(transparent, color-mix(in srgb, var(--ground) 12%, transparent) 5svh, color-mix(in srgb, var(--ground) 62%, transparent) 14svh, color-mix(in srgb, var(--ground) 92%, transparent) 21svh, var(--ground) 27svh); }
+
+    nav a:is([href='#interncell'], [href='#story']) { display: none; }
+    nav { gap: 1.25rem; font-size: 1.0625rem; }
+    header { position: absolute; justify-content: space-between; }
+    .hero { min-height: 0; padding: 6.25rem var(--gutter) 6.75rem; scroll-snap-align: start; }
+    h1 { font-size: min(18.4vw, 9rem); white-space: normal; }
+    h1, .pitch > p { opacity: var(--show, 1); }
+    .pitch { max-width: 36rem; }
+    .pitch > p { max-width: none; font-size: 1.1875rem; line-height: 1.42; }
+
+    /* The index becomes a row of pieces under your thumb. */
+    .pieces { position: fixed; z-index: 4; inset: auto 0 0; margin: 0; padding: 0 calc(var(--gutter) - .5rem) calc(.6rem + env(safe-area-inset-bottom)); grid-template-columns: repeat(6, 1fr); gap: 0; transition: opacity .35s, visibility .35s; }
+    .pieces.away { opacity: 0; visibility: hidden; }
+    .pieces a { justify-content: center; align-items: end; height: 4rem; padding: 0 0 .6rem; }
+    .glyph { width: auto; opacity: .42; transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.2, .9, .3, 1.3), opacity .3s; }
+    .pieces a[aria-current] .glyph { opacity: 1; transform: translateY(-5px) scale(1.16); }
+    .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+
+    .index { display: none; }
+    :global([data-live]) .story { --step: 45svh; }
+    .snap { position: absolute; top: calc(var(--i) * var(--step)); height: 1px; scroll-snap-align: start; }
+    :global([data-live]) .snap { display: block; }
+    .pane { width: auto; padding: 0 var(--gutter) 3rem; justify-content: flex-end; }
+    .pane::before { content: none; }
+    .words { max-width: 36rem; opacity: var(--show, 1); }
+    .story h2 { font-size: min(10.4vw, 4rem); letter-spacing: -.035em; }
+    .story h2 + p { font-size: 1.125rem; margin-top: .7rem; }
+    .story li { grid-template-columns: 2.75rem 1fr; gap: .15rem .5rem; font-size: 1.375rem; font-weight: 600; }
+    .when { font-weight: 500; font-size: 1.125rem; align-self: center; }
+    .what { grid-column: 2; }
+    /* One event at a time, in the same place. */
+    :global([data-live]) .story ol { display: grid; margin-top: 1.4rem; }
+    :global([data-live]) .story li { grid-area: 1 / 1; align-content: start; padding: 0; min-height: 7.4rem; color: var(--ink); opacity: 0; transition: opacity .3s; }
+    :global([data-live]) .story li.now { opacity: 1; }
+
+    footer { min-height: 0; scroll-snap-align: end; }
+    .offer { max-width: 36rem; margin: 0; }
+    .ending { position: absolute; inset: auto 0 0; height: auto; display: block; padding: 0 var(--gutter) calc(1.5rem + env(safe-area-inset-bottom)); }
+    footer h2 { z-index: 3; font-size: min(14.6vw, 8rem); }
+    .offer > p { margin-top: 1rem; font-size: 1.1875rem; }
+    .offer .links { width: auto; }
+    footer .links { gap: .7rem 1.5rem; margin-top: 1.1rem; }
+    footer .room { inset: 5rem 0 auto; width: auto; height: calc(100svh - 5rem - var(--offer, 24rem) - 1rem); padding: .9rem; }
+  }
+
+  /* Wide but very short, like the largest phones held sideways. */
+  @media (min-width: 56.25rem) and (max-height: 34rem) {
+    h1 { font-size: min(10.2vw, 4.5rem); }
+    .offer { max-width: 40vw; }
+    .offer .links { width: auto; }
+    footer .room { inset: auto 0 .5rem 47vw; width: auto; height: calc(100svh - 7.5rem); }
+  }
+
+  /* A phone held sideways: the words keep to the left and the board to the right. */
+  @media (max-width: 56.24rem) and (max-height: 30rem) {
+    .stage::after { transform: none; background: linear-gradient(transparent calc(100% - 7rem), var(--ground) calc(100% - 1rem)), linear-gradient(90deg, var(--ground) 38vw, transparent 56vw); }
+    .hero { padding: 4.25rem var(--gutter) 4.5rem; }
+    h1 { z-index: 3; font-size: 3.25rem; }
+    .pitch > p { max-width: min(24rem, 44vw); font-size: 1.0625rem; }
+    .words, .offer { max-width: 44vw; }
+    .story h2, footer h2 { font-size: min(5vw, 2.75rem); }
+    .story h2 + p, .offer > p { font-size: 1.0625rem; }
+    .story li { font-size: 1.125rem; }
+    .when { font-size: 1rem; }
+    footer .room { inset: .75rem 0 auto 50vw; width: 50vw; height: calc(100svh - 1.5rem); padding: 0; }
+  }
+</style>

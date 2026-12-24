@@ -1,0 +1,57 @@
+/* The classic board: how each project sits beside it. */
+  /* The section lets clicks through to the board. */
+  .move { position: relative; z-index: 3; pointer-events: none; }
+  .sheet { position: relative; pointer-events: auto; width: 47vw; min-height: 125svh; padding: 22svh clamp(2rem, 4vw, 4rem) 18svh var(--gutter); }
+  .sheet::before { content: ''; position: absolute; z-index: -1; inset: 0 -16vw 0 0; background: var(--sheet); pointer-events: none; }
+  .move:first-of-type .sheet::before { mask-image: linear-gradient(transparent, #000 20svh); }
+  .summary { margin-top: 1.25rem; font-size: 1.4375rem; line-height: 1.4; }
+  .sheet > .peek, .sheet > .open { display: none; }
+  .body { margin-top: 2.5rem; }
+  .body h3 { margin-top: 2rem; }
+  .body h3 + p { margin-top: .4rem; }
+  .body h3:first-child { margin-top: 0; }
+  .body .demo { margin-top: 2.5rem; }
+
+  @media (max-width: 56.24rem) {
+    .move { height: 100svh; scroll-snap-align: start; }
+    .sheet { position: absolute; inset: auto 0 0; width: auto; max-width: 36rem; min-height: 0; padding: 0 var(--gutter) 6.75rem; pointer-events: none; opacity: var(--show, 1); }
+    .sheet::before { content: none; }
+    .sheet > * { pointer-events: auto; }
+    h2 { font-size: min(12.4vw, 4.5rem); line-height: .92; letter-spacing: -.035em; }
+    .summary { margin-top: .9rem; font-size: 1.125rem; line-height: 1.42; }
+    .sheet > .peek:not(:empty) { display: block; margin-top: 1.1rem; }
+    .sheet > .open { display: inline-block; margin-top: 1.25rem; }
+    [data-drawers] .sheet > .body { display: none; }
+    html:not([data-drawers]) .move { height: auto; padding-top: 60svh; }
+    html:not([data-drawers]) .sheet { position: static; }
+    html:not([data-drawers]) .sheet > .open { display: none; }
+  }
+  @media (max-width: 56.24rem) and (max-height: 30rem) {
+    .sheet { max-width: 48vw; padding-bottom: 4.75rem; }
+    h2 { font-size: min(5.4vw, 3rem); }
+    .summary { font-size: 1.0625rem; }
+  }
+
+/* What is inside the drawers. */
+  .more { margin-top: 1.75rem; font-weight: 600; }
+  .site { display: block; margin: 1.75rem 0 2.25rem; }
+  .site img { border-radius: 12px; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  .thumbs img { aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 10px; }
+  .clients { list-style: none; margin: 0 0 3rem; padding: 0; display: grid; gap: 2.5rem; }
+  .clients a { text-decoration: none; display: block; }
+  .clients img { border-radius: 12px; }
+  .clients h3 { margin-top: .9rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .clients a:hover h3 { text-decoration-thickness: 3px; }
+  .clients p { margin-top: .2rem; }
+
+  .jobs { margin: 0 0 3rem; }
+  .jobs div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--tint); }
+  .jobs dt { font-weight: 700; }
+  .jobs dd { margin: 0; }
+
+@media (max-width: 56.24rem) {
+  .clients { grid-auto-flow: column; grid-auto-columns: 84%; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--gutter)) 2.5rem; padding: 0 var(--gutter); scroll-padding: 0 var(--gutter); scrollbar-width: none; }
+  .clients li { scroll-snap-align: start; }
+  .jobs div { grid-template-columns: 1fr; gap: .15rem; padding: 1rem 0; }
+}

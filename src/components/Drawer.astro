@@ -27,6 +27,10 @@
     return drawer.animate([{ transform: from }, { transform: to }], { duration: still.matches ? 0 : duration, easing, fill: 'forwards' }).finished;
   }
 
+  // Night match opens it as a panel from the side on a wide screen; everywhere else it rises.
+  const across = () => document.documentElement.dataset.look === 'night' && !matchMedia('(max-width: 56.24rem)').matches;
+  const away = () => (across() ? 'translateX(100%)' : 'translateY(100%)');
+
   function open(section: HTMLElement) {
     home = section.querySelector<HTMLElement>('.sheet')!;
     title.textContent = home.querySelector('h2')!.textContent;
@@ -34,7 +38,7 @@
     inside.scrollTop = 0;
     drawer.classList.remove('leaving');
     drawer.showModal();
-    slide('translateY(100%)', 'none', 460);
+    slide(away(), 'none', 460);
   }
 
   /** Put the content back where it came from. */
@@ -49,7 +53,9 @@
   async function close() {
     if (drawer.classList.contains('leaving')) return;
     drawer.classList.add('leaving');
-    await slide(`translateY(${offset}px)`, 'translateY(100%)', 280);
+    // The timer closes it even if the browser stops drawing halfway through the slide.
+    const late = new Promise((done) => setTimeout(done, 600));
+    await Promise.race([slide(across() ? 'none' : `translateY(${offset}px)`, away(), 280), late]);
     drawer.close();
   }
 
@@ -68,7 +74,7 @@
 
   let start: { y: number; time: number } | null = null;
   grip.addEventListener('pointerdown', (e) => {
-    if ((e.target as Element).closest('button')) return;
+    if (across() || (e.target as Element).closest('button')) return;
     start = { y: e.clientY, time: e.timeStamp };
     grip.setPointerCapture(e.pointerId);
   });

@@ -13,6 +13,14 @@
   --red: #b5321b;
   --sans: 'Anek Latin Variable', system-ui, sans-serif;
   --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
+  /* The page beside the board. Many small steps, so its edge never shows as a band. */
+}
+:root, :root[data-side] {
+  --sheet: linear-gradient(to left, transparent,
+    color-mix(in srgb, var(--ground) 5%, transparent) 2.5vw, color-mix(in srgb, var(--ground) 16%, transparent) 5vw,
+    color-mix(in srgb, var(--ground) 34%, transparent) 7.5vw, color-mix(in srgb, var(--ground) 56%, transparent) 10vw,
+    color-mix(in srgb, var(--ground) 77%, transparent) 12.5vw, color-mix(in srgb, var(--ground) 92%, transparent) 15vw,
+    var(--ground) 18vw);
 }
 :root[data-side='black'] {
   color-scheme: dark;

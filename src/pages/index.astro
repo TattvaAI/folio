@@ -1,435 +1,242 @@
 ---
-import '@fontsource-variable/anek-latin/wdth.css';
+import '@fontsource/nyght-serif/latin-500.css';
+import '@fontsource-variable/hanken-grotesk';
 import '../styles/global.css';
-import { Image } from 'astro:assets';
-import ChessClock from '../components/ChessClock.astro';
+import '../styles/night.css';
 import Drawer from '../components/Drawer.astro';
-import FormatDemo from '../components/FormatDemo.astro';
-import Move from '../components/Move.astro';
-import OutboxDemo from '../components/OutboxDemo.astro';
+import Head from '../components/Head.astro';
 import PieceIcon from '../components/PieceIcon.astro';
-import PriceDemo from '../components/PriceDemo.astro';
-import glassmax from '../assets/shots/glassmax.png';
-import snorvet from '../assets/shots/snorvet.png';
-import vk from '../assets/shots/vk-industries.png';
-
-const title = 'Shivansh Bansal, full-stack and AI engineer';
-const description =
-  'Full-stack and AI engineer in Ambala, India. Founder of InternCell and data science student at IIT Madras. Each piece on this chessboard is something I built.';
-const resume = '/Shivansh-Bansal-Resume.pdf';
-const email = 'shivanshbansal@myself.com';
-
-// In the same order as MOVES in src/scene/board.ts.
-const pieces = [
-  { id: 'interncell', piece: 'king', name: 'InternCell', kind: 'Company' },
-  { id: 'shorts-factory', piece: 'queen', name: 'Shorts Factory', kind: 'AI and automation' },
-  { id: 'websites', piece: 'rook', name: 'Client websites', kind: 'Web development' },
-  { id: 'tempmaker', piece: 'bishop', name: 'TempMaker', kind: 'Computer vision' },
-  { id: 'price-prediction', piece: 'knight', name: 'Price prediction', kind: 'Machine learning' },
-  { id: 'automation', piece: 'pawn', name: 'Automation', kind: 'Bots and daily jobs' },
-] as const;
-
-const clients = [
-  { name: 'GlassMax', url: 'https://glassmax.in', image: glassmax, text: 'A laboratory glassware maker, in business since 1976.' },
-  { name: 'Snorvet', url: 'https://snorvet.com', image: snorvet, text: 'Supplements for people, and healthcare for farm animals.' },
-  { name: 'VK Industries', url: 'https://vkindustrieskuk.web.app/', image: vk, text: 'DIN rails, terminal blocks and electrical boxes.' },
-];
-
-// GitHub starts its scheduled jobs hours late, so no clock times here. Sources: shorts-ops workflows, InternCell vercel.json, the auto repo.
-const jobs = [
-  ['Students', 'InternCell issues certificates, reminds students who have stalled and sends the waiting email.'],
-  ['Video stats', 'Every video I have published gets its views, likes and watch time recorded.'],
-  ['Publishing', 'The next videos go out on YouTube and Instagram.'],
-  ['Comments', 'AI answers comments on the videos. Each reply has to pass a second AI check before it is posted.'],
-  ['Shop prices', 'Customers who ask a shop for a price on Instagram get an answer by direct message.'],
-];
-
-const story = [
-  ['2023', 'Won the district chess championship'],
-  ['2024', 'Started the BS in Data Science at IIT Madras'],
-  ['Jun 2025', 'First client site went live, for VK Industries'],
-  ['Sep 2025', 'Finished the foundation level at IIT Madras'],
-  ['Jun 2026', 'Registered InternCell as a company'],
-  ['Jul 2026', 'Launched Snorvet'],
-  ['Aug 2026', 'Launched GlassMax, and an Instagram system that answers customers'],
-  ['Dec 2026', 'Shorts Factory passed 167,000 views in 13 days'],
-];
+import Projects from '../components/Projects.astro';
+import { email, pieces, resume, story } from '../data/site';
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="night">
   <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
-    <link rel="canonical" href={Astro.site} />
-    <meta name="theme-color" content="#0b1e16" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
-    <meta property="og:url" content={Astro.site} />
+    <Head theme="#0d0806" />
     <script is:inline>
-      // Before first paint, so the page never flashes the wrong side or the wrong layout.
-      if ('showModal' in HTMLDialogElement.prototype) document.documentElement.dataset.drawers = '';
-      try {
-        document.documentElement.dataset.side =
-          localStorage.getItem('side') || 'black'; // the board is lit for the dark; the clock switches it
-      } catch { document.documentElement.dataset.side = 'black'; }
+      // Before first paint: one screen per shot, with details in a panel. Without a dialog, a plain page.
+      if ('showModal' in HTMLDialogElement.prototype) {
+        document.documentElement.dataset.live = '';
+        document.documentElement.dataset.drawers = '';
+        // The opening: dark, a lamp comes on, then the name. Only for someone arriving at the top.
+        const [visit] = performance.getEntriesByType('navigation');
+        if (!location.hash && visit?.type !== 'back_forward' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.dataset.opening = 'dark';
+        }
+      }
     </script>
   </head>
   <body>
     <a class="button skip" href="#interncell">Skip to my work</a>
-
     <header>
+      <button class="plain sound" type="button" data-sound>Turn sound on</button>
       <nav aria-label="Main">
         <a href="#interncell">Work</a>
         <a href="#story">Story</a>
         <a href={resume}>Resume</a>
         <a href="#contact">Contact</a>
       </nav>
-      <ChessClock />
     </header>
+    <nav class="index" aria-label="Projects" data-index>
+      {pieces.map((p, i) => (
+        <a href={`#${p.id}`} data-piece={i}><PieceIcon kind={p.piece} /><span>{p.name}</span></a>
+      ))}
+    </nav>
 
-    <div class="glow"></div>
-    <div class="stage" aria-hidden="true"><canvas id="board"></canvas></div>
+    <div class="stage" aria-hidden="true"><canvas></canvas></div>
+    <div class="veil" aria-hidden="true"></div>
 
     <main>
-
-        <div class="hero" data-hero>
+      <section class="hero" data-anchor>
+        <div class="cap">
           <h1>Shivansh Bansal</h1>
-          <div class="pitch">
-            <p>
-              I build AI products, web platforms and automation, from the database to the design. Each light piece is
-              something I made. Pick one up.
-            </p>
-            <ul class="pieces" data-rail>
-              {pieces.map((p, i) => (
-                <li>
-                  <a href={`#${p.id}`} data-piece={i}>
-                    <span class="glyph"><PieceIcon kind={p.piece} /></span>
-                    <span class="label"><b>{p.name}</b><br />{p.kind}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <p>I build AI products, web platforms and automation, from the database to the design.</p>
         </div>
+      </section>
 
-        <Move id="interncell" open="See what I fixed" title="InternCell" summary="The company I founded. It runs a six-week applied AI program where every week ends in a project that a person reviews.">
-          <h3>Two workers, one queue</h3>
-          <p>
-            Two workers can grab the same email at the same moment. I had each one claim its row in Postgres with a lease
-            that runs out if it crashes, so they never send the same one and nothing gets stuck.
-          </p>
-          <h3>A hole in admin access</h3>
-          <p>
-            Any user could make themselves an admin by sending a role from the browser. I found it and closed it. The
-            server now checks the database on every admin request.
-          </p>
-          <OutboxDemo />
-          <p class="more"><a href="https://interncell.com">Visit interncell.com</a></p>
-        </Move>
-
-        <Move id="shorts-factory" open="Watch it decide" title="Shorts Factory" summary="A system that finds topics, renders videos in code, checks them, publishes them and learns. Its first 36 videos passed 167,000 views in 13 days.">
-          <h3>It decides what to make next</h3>
-          <p>
-            Each format draws a score from what it has earned so far, and the highest draw gets made. That keeps the
-            winners going while still testing new ideas. These are its real scores from 19 December 2026.
-          </p>
-          <FormatDemo />
-        </Move>
-
-        <Move id="websites" open="Look at the sites" title="Client websites" summary="Businesses that paid me to design, build and launch their sites.">
-          <div class="thumbs" slot="peek">
-            {clients.map((c) => (
-              <a href={c.url} aria-label={c.name}><Image src={c.image} alt="" widths={[240, 480]} sizes="30vw" quality={74} /></a>
-            ))}
-          </div>
-          <ul class="clients">
-            {clients.map((c) => (
-              <li>
-                <a href={c.url}>
-                  <Image src={c.image} alt={`Home page of ${c.name}`} widths={[480, 800, 1280]} sizes="(max-width: 56rem) 90vw, 40vw" quality={74} />
-                  <h3>{c.name}</h3>
-                </a>
-                <p>{c.text}</p>
-              </li>
-            ))}
-          </ul>
-          <h3>Swayam Saksham Society</h3>
-          <p>
-            I also volunteer for this Ambala charity, which is paying the school fees of 122 students this year. I built
-            its website in Hindi and English, and I look after everything it does online.{' '}
-            <a href="https://swayam-saksham.pages.dev/?lang=en">See the society's site</a>
-          </p>
-        </Move>
-
-        <Move id="tempmaker" open="See how it works" title="TempMaker" summary="Give it any finished video and it hands back a template you can edit.">
-          <h3>How it works</h3>
-          <p>
-            It finds the scenes, reads the text on screen with Apple Vision, then paints the old text out of every frame
-            across all CPU cores. You type new text in a web editor and export the video.
-          </p>
-          <p class="more"><a href="https://github.com/TattvaAI/tempmaker">Read the code on GitHub</a></p>
-        </Move>
-
-        <Move id="price-prediction" open="Compare the models" title="Price prediction" summary="My machine learning project at IIT Madras: sorting 279,746 workspace listings into four price tiers.">
-          <h3>Testing it honestly</h3>
-          <p>
-            Listings from one operator look alike, so a random split lets a model cheat. I held back whole operators it had
-            never seen, then compared three models.
-          </p>
-          <table>
-            <thead><tr><th scope="col">Model</th><th scope="col">Macro F1</th></tr></thead>
-            <tbody>
-              <tr><td>LightGBM</td><td>0.70</td></tr>
-              <tr><td>Logistic regression</td><td>0.66</td></tr>
-              <tr><td>Decision tree</td><td>0.63</td></tr>
-            </tbody>
-          </table>
-        </Move>
-
-        <Move id="automation" open="See it all, and try one" title="Automation" summary="Work that gets done every day without anyone pressing a button.">
-          <dl class="jobs">
-            {jobs.map(([when, what]) => <div><dt>{when}</dt><dd>{what}</dd></div>)}
-          </dl>
-          <h3>Try the last one</h3>
-          <p>It reads English, Hinglish and emoji, and leaves ordinary comments alone.</p>
-          <PriceDemo />
-        </Move>
+      <Projects />
 
       <section class="story" id="story">
-        <h2>The game so far</h2>
-        <ol>
-          {story.map(([when, what]) => <li><span class="when">{when}</span><span>{what}</span></li>)}
-        </ol>
+        {story.map((_, i) => <i class="snap" data-anchor style={`--i: ${i}`}></i>)}
+        <div class="cap">
+          <h2>The game so far</h2>
+          <p>A pawn that makes it across the board becomes a queen.</p>
+          <ol>
+            {story.map(([when, what]) => <li><b>{when}</b> <span>{what}</span></li>)}
+          </ol>
+        </div>
       </section>
     </main>
 
-    <footer id="contact">
-      <div class="ending" data-ending>
+    <footer id="contact" data-anchor>
+      <div class="cap">
         <h2>Your move.</h2>
-        <div class="offer">
-          <p>I'm open to internships, engineering roles and client projects. Tell me what you need built.</p>
-          <p class="links">
-            <a class="button" href={`mailto:${email}`}>{email}</a>
-            <a href={resume}>Resume</a>
-            <a href="https://github.com/TattvaAI">GitHub</a>
-            <a href="https://linkedin.com/in/whyshivanshbansal">LinkedIn</a>
-          </p>
-        </div>
+        <p>I'm open to internships, engineering roles and client projects. Tell me what you need built.</p>
+        <p class="links">
+          <a class="button" href={`mailto:${email}`}>{email}</a>
+          <a href={resume}>Resume</a>
+          <a href="https://github.com/TattvaAI">GitHub</a>
+          <a href="https://linkedin.com/in/whyshivanshbansal">LinkedIn</a>
+        </p>
       </div>
     </footer>
     <Drawer />
 
     <script>
-      const root = document.documentElement;
-      const canvas = document.querySelector<HTMLCanvasElement>('#board')!;
-      const rail = document.querySelector<HTMLElement>('[data-rail]')!;
-      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-piece]')];
-      const hero = document.querySelector<HTMLElement>('[data-hero]')!;
-      const moves = [...document.querySelectorAll<HTMLElement>('[data-move]')];
-      const stages = [...moves, document.querySelector<HTMLElement>('#story')!, document.querySelector<HTMLElement>('#contact')!];
-      const floor = document.querySelector<HTMLElement>('.stage')!;
-      const captions = [hero.querySelector<HTMLElement>('.pitch')!, ...moves.map((m) => m.querySelector<HTMLElement>('.sheet')!), null, document.querySelector<HTMLElement>('[data-ending]')!];
-      const phone = matchMedia('(max-width: 56.24rem)');
+      // Not from scene/ease: sharing it would put the 3D chunk inside this page's script.
       const clamp = (n: number) => Math.max(0, Math.min(1, n));
-      let board: Pick<import('../scene/board').Board, 'setStage' | 'setHover' | 'setDark'> | undefined;
+      const smooth = (t: number) => clamp(t) ** 2 * (3 - 2 * clamp(t));
+      import { createStills } from '../scene/stills';
+      import { canDraw, remember } from '../scene/support';
 
-      // Scrolling drives the board. On a phone a section is exactly one screen, so the next
-      // move plays out as it comes in, and its words fade up once the piece has landed.
-      function follow() {
-        const screen = phone.matches ? moves[0].offsetHeight : innerHeight;
-        const [from, to] = phone.matches ? [1, 0] : [0.75, 0.1];
-        const top = (el: HTMLElement) => el.getBoundingClientRect().top / screen;
-        const stage = stages.reduce((sum, el) => sum + clamp((from - top(el)) / (from - to)), 0);
-        board?.setStage(stage);
-        [hero, ...moves].forEach((el) => {
-          const at = top(el);
-          el.style.setProperty('--show', clamp(at > 0 ? (0.45 - at) / 0.33 : (at + 0.36) / 0.28).toFixed(3));
-        });
-        const current = Math.round(stage) - 1;
-        links.forEach((l, i) => (i === current ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')));
-        // The soft floor under the words rises to fit whichever caption is showing.
-        const words = captions[Math.min(captions.length - 1, Math.max(0, Math.round(stage)))];
-        const rise = words ? words.parentElement!.getBoundingClientRect().bottom - words.getBoundingClientRect().top : screen / 2;
-        floor.style.setProperty('--words', `${Math.round(rise)}px`);
-        rail.classList.toggle('away', stage > moves.length + 0.4);
-      }
-      let queued = 0;
-      const queue = () => (queued ||= requestAnimationFrame(() => ((queued = 0), follow())));
-      addEventListener('scroll', queue, { passive: true });
-      addEventListener('resize', queue);
-      follow();
+      const root = document.documentElement;
+      const floor = document.querySelector<HTMLElement>('.stage')!;
+      const canvas = floor.querySelector('canvas')!;
+      const anchors = [...document.querySelectorAll<HTMLElement>('[data-anchor], [data-move]')];
+      const moves = [...document.querySelectorAll<HTMLElement>('[data-move]')];
+      const events = [...document.querySelectorAll<HTMLElement>('.story li')];
+      const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-piece]')];
+      const index = document.querySelector<HTMLElement>('[data-index]')!;
+      const END = anchors.length - 1;
+      const STORY = moves.length + 1;
+      const still = matchMedia('(prefers-reduced-motion: reduce)');
+      const phone = matchMedia('(max-width: 56.24rem) and (min-height: 30.01rem)');
 
-      const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
-      const paint = () => {
-        bar.content = getComputedStyle(root).getPropertyValue('--ground').trim();
-        board?.setDark(root.dataset.side === 'black');
+      // Each caption, with the stretch of stages it stays up for.
+      const captions = [
+        { el: anchors[0].querySelector<HTMLElement>('.cap')!, from: 0, to: 0 },
+        ...moves.map((m, i) => ({ el: m.querySelector<HTMLElement>('.sheet')!, from: i + 1, to: i + 1 })),
+        { el: document.querySelector<HTMLElement>('.story .cap')!, from: STORY, to: END - 1 },
+        { el: anchors[END].querySelector<HTMLElement>('.cap')!, from: END, to: END },
+      ];
+
+      // Where each stage sits in the page.
+      let tops: number[] = [];
+      const measure = () => (tops = anchors.map((a) => a.getBoundingClientRect().top + scrollY));
+      const target = () => {
+        let i = 0;
+        while (i < END - 1 && scrollY >= tops[i + 1]) i++;
+        return i + clamp((scrollY - tops[i]) / Math.max(1, tops[i + 1] - tops[i]));
       };
-      paint();
-      addEventListener('sidechange', paint);
 
-      // Live 3D needs a real graphics chip and a connection that can spare the download.
-      // Everyone else gets pictures of the same board.
-      const WEEK = 7 * 24 * 3600 * 1000;
-      const net = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-      function canDraw() {
-        if (net?.saveData || net?.effectiveType?.includes('2g')) return false;
-        try {
-          if (Date.now() - Number(localStorage.getItem('stills') ?? 0) < WEEK) return false; // it struggled here before
-        } catch {}
-        const probe = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-        if (!probe) return false;
-        const info = probe.getExtension('WEBGL_debug_renderer_info');
-        const chip = String(probe.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : probe.RENDERER));
-        probe.getExtension('WEBGL_lose_context')?.loseContext();
-        return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(chip); // the processor pretending to be one
+      type Scene = { setStage(n: number): void; setHover(i: number): void; blink(): void };
+      let scene: Scene | undefined;
+      const stills = createStills(floor, () => phone.matches, '/stills/night');
+      let live = false;
+
+      let now = -1;
+      let last = 0;
+      let drawn = -1;
+      function frame(ms: number) {
+        requestAnimationFrame(frame);
+        const dt = Math.min(0.05, (ms - last) / 1000);
+        last = ms;
+        const goal = target();
+        now = now < 0 || still.matches ? goal : now + (goal - now) * (1 - Math.exp(-dt * 5.5));
+        if (Math.abs(goal - now) < 0.001) now = goal;
+        if (now === drawn) return;
+        drawn = now;
+        scene?.setStage(now);
+        if (!live) stills.setStage(now);
+        captions.forEach(({ el, from, to }) => {
+          const away = Math.max(0, from - now, now - to);
+          const show = 1 - smooth((away - 0.16) / 0.24);
+          el.style.setProperty('--show', show.toFixed(3));
+          el.style.setProperty('--d', (now < from ? now - from : now > to ? now - to : 0).toFixed(3));
+          el.classList.toggle('off', show < 0.5);
+        });
+        const event = Math.max(0, Math.min(events.length - 1, Math.round(now) - STORY));
+        events.forEach((e, i) => e.classList.toggle('now', i === event));
+        const current = Math.round(now) - 1;
+        links.forEach((l) => (Number(l.dataset.piece) === current ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current')));
+        index.classList.toggle('away', now > moves.length + 0.5);
       }
-      async function useStills() {
-        const { createStills } = await import('../scene/stills');
-        board = createStills(floor, () => phone.matches);
-        follow();
+      measure();
+      addEventListener('resize', () => (measure(), (drawn = -1)));
+      document.fonts?.ready.then(measure);
+      requestAnimationFrame(frame);
+
+      // Tabbing into a caption that isn't up brings its screen into view.
+      captions.forEach(({ el, from }) =>
+        el.addEventListener('focusin', () => el.classList.contains('off') && scrollTo({ top: tops[from] })),
+      );
+      links.forEach((l) => {
+        const i = Number(l.dataset.piece);
+        l.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && scene?.setHover(i));
+        l.addEventListener('pointerleave', () => scene?.setHover(-1));
+        l.addEventListener('focus', () => scene?.setHover(i));
+        l.addEventListener('blur', () => scene?.setHover(-1));
+      });
+
+      // The opening waits for its picture, but not for long. Any move by the visitor ends it.
+      if (root.dataset.opening) {
+        const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown', 'scroll'];
+        const end = () => {
+          delete root.dataset.opening;
+          inputs.forEach((name) => removeEventListener(name, moved));
+        };
+        const moved = (e: Event) => (e.type !== 'scroll' || scrollY > 8) && end();
+        inputs.forEach((name) => addEventListener(name, moved, { passive: true }));
+        const from = performance.now();
+        const wait = () => {
+          if (!root.dataset.opening) return;
+          if (!floor.querySelector('.still.on') && !live && performance.now() - from < 1500) return void requestAnimationFrame(wait);
+          root.dataset.opening = 'lit';
+          setTimeout(end, 2600);
+        };
+        wait();
+      }
+
+      // Sound is off, and not even downloaded, until it is asked for.
+      const switcher = document.querySelector<HTMLButtonElement>('[data-sound]')!;
+      let sound: Awaited<ReturnType<typeof import('../scene/sound').createSound>> | undefined;
+      let loud = false;
+      switcher.addEventListener('click', async () => {
+        if (!sound) {
+          const ctx = new AudioContext();
+          ctx.resume().catch(() => {});
+          switcher.disabled = true;
+          try {
+            sound = await (await import('../scene/sound')).createSound(ctx);
+          } catch {
+            ctx.close();
+            switcher.textContent = "Sound didn't load. Try again";
+            return;
+          } finally {
+            switcher.disabled = false;
+          }
+        }
+        if (!live) return sound.set(false); // the board gave up while this loaded, and took the button with it
+        loud = !loud;
+        sound.set(loud);
+        if (loud) scene?.blink();
+        switcher.textContent = loud ? 'Turn sound off' : 'Turn sound on';
+      });
+
+      // Pictures show first. The live board follows once the page has loaded, where it can run.
+      function toStills() {
+        scene = undefined;
+        live = false;
+        drawn = -1;
         root.dataset.board = 'stills';
+        if (loud) switcher.click(); // nothing moves in a picture, so nothing should sound
       }
-
-      function struggle() {
-        try { localStorage.setItem('stills', String(Date.now())); } catch {}
-        useStills();
-      }
-
-      if (!canDraw()) useStills();
-      else import('../scene/board')
-        .then(({ createBoard }) => {
-          board = createBoard(canvas, {
-            onStruggle: struggle,
-            onHover: (index) => links.forEach((l, i) => l.classList.toggle('lifted', i === index)),
-            onPick: (index) => links[index].click(),
-          });
-          links.forEach((l, i) => {
-            l.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && board!.setHover(i));
-            l.addEventListener('pointerleave', () => board!.setHover(-1));
-            l.addEventListener('focus', () => board!.setHover(i));
-            l.addEventListener('blur', () => board!.setHover(-1));
-          });
-          paint();
-          follow();
+      async function goLive() {
+        try {
+          const { createNight } = await import('../scene/night');
+          scene = await createNight(canvas, () => (remember(), toStills()), (noise) => sound?.noise(noise));
+          live = true;
+          drawn = -1;
           root.dataset.board = 'ready';
-        })
-        .catch((e) => (e?.message === 'too slow' ? struggle() : useStills()));
+        } catch (e) {
+          if ((e as Error)?.message === 'too slow') remember();
+          toStills();
+        }
+      }
+      if (!canDraw()) toStills();
+      else if (document.readyState === 'complete') goLive();
+      else addEventListener('load', goLive, { once: true });
     </script>
   </body>
 </html>
-
-<style>
-  header { position: absolute; inset: 0 0 auto; z-index: 5; display: flex; justify-content: space-between; align-items: start; padding: 1.25rem var(--gutter); pointer-events: none; }
-  header > :global(*) { pointer-events: auto; }
-  nav { display: flex; gap: 1.5rem; font-weight: 600; }
-  nav a { padding: .35rem 0; text-decoration: none; }
-  nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-
-  /* One board behind the whole page. The name sits between the light and the pieces. */
-  .glow, .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; margin-bottom: -100vh; margin-bottom: -100lvh; }
-  .glow { z-index: 0; background: radial-gradient(70% 60% at 68% 42%, var(--glow), transparent); pointer-events: none; }
-  .stage { z-index: 2; }
-  canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; opacity: 0; transition: opacity .6s; }
-  :global([data-board='ready']) canvas { opacity: 1; }
-  :global([data-board='stills']) canvas { visibility: hidden; }
-  .stage :global(.still) { position: absolute; inset: 0; height: 100%; object-fit: cover; opacity: 0; transition: opacity .45s; pointer-events: none; }
-  .stage :global(.still.on) { opacity: 1; }
-
-  .hero { height: 100svh; min-height: 40rem; padding: 8rem var(--gutter) 2.5rem; display: flex; flex-direction: column; justify-content: space-between; }
-  h1 { position: relative; z-index: 1; font-size: 10.2vw; font-weight: 800; font-stretch: 125%; line-height: .86; letter-spacing: -.045em; white-space: nowrap; }
-  .pitch { position: relative; z-index: 3; pointer-events: none; max-width: 26rem; }
-  .pitch > p { font-size: 1.375rem; line-height: 1.4; }
-  .pitch a { pointer-events: auto; }
-  .pieces { list-style: none; margin: 1.75rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .25rem 1.5rem; }
-  .pieces a { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; text-decoration: none; line-height: 1.2; font-size: 1.0625rem; }
-  .glyph { width: 2rem; display: grid; place-items: center; transition: transform .3s cubic-bezier(.2, .9, .3, 1.3); }
-  .pieces a:is(:hover, :focus-visible, .lifted) .glyph { transform: translateY(-6px); }
-  .pieces a:is(:hover, :focus-visible, .lifted) b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .2em; }
-
-  .more { margin-top: 1.75rem; font-weight: 600; }
-  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
-  .thumbs img { aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 10px; }
-  .clients { list-style: none; margin: 0 0 3rem; padding: 0; display: grid; gap: 2.5rem; }
-  .clients a { text-decoration: none; display: block; }
-  .clients img { border-radius: 12px; }
-  .clients h3 { margin-top: .9rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
-  .clients a:hover h3 { text-decoration-thickness: 3px; }
-  .clients p { margin-top: .2rem; }
-
-  .jobs { margin: 0 0 3rem; }
-  .jobs div { display: grid; grid-template-columns: 8.5rem 1fr; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid var(--tint); }
-  .jobs dt { font-weight: 700; }
-  .jobs dd { margin: 0; }
-
-  table { border-collapse: collapse; margin-top: 2rem; width: min(100%, 26rem); font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: .45rem 0; }
-  th { font-weight: 600; border-bottom: 2px solid currentColor; }
-  th:last-child, td:last-child { text-align: right; }
-  tbody tr:first-child { font-weight: 750; }
-
-  /* The board dissolves into the story and comes back after it. */
-  .story {
-    position: relative; z-index: 3; padding: 34svh var(--gutter) 40svh;
-    background:
-      linear-gradient(90deg, var(--ground) 47vw, transparent 57vw) top / 100% 32svh no-repeat,
-      linear-gradient(transparent, var(--ground) 32svh, var(--ground) calc(100% - 38svh), transparent);
-  }
-  .story ol { margin: clamp(2.5rem, 5vw, 4rem) 0 0; padding: 0; list-style: none; counter-reset: move; columns: 2; column-gap: clamp(2rem, 6vw, 6rem); }
-  .story li { counter-increment: move; display: grid; grid-template-columns: 2.5rem 6.5rem 1fr; gap: .5rem; padding: .95rem 0; border-bottom: 1px solid var(--tint); break-inside: avoid; font-size: 1.25rem; line-height: 1.35; }
-  .story li::before { content: counter(move) '.'; color: var(--soft); font-variant-numeric: tabular-nums; }
-  .when { font-weight: 700; }
-
-  footer { position: relative; height: 100svh; min-height: 36rem; pointer-events: none; }
-  .ending { height: 100%; padding: 9rem var(--gutter) 3.5rem; display: flex; flex-direction: column; justify-content: space-between; }
-  footer h2 { position: relative; z-index: 1; font-size: 11.5vw; font-weight: 800; font-stretch: 125%; letter-spacing: -.045em; line-height: .86; }
-  .offer { position: relative; z-index: 3; max-width: 24rem; }
-  footer p { font-size: 1.375rem; line-height: 1.4; }
-  footer .links { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.75rem; margin-top: 1.5rem; font-size: 1.1875rem; font-weight: 650; }
-  footer a { pointer-events: auto; }
-
-  @media (max-width: 56.24rem) {
-    .glow { background: radial-gradient(90% 46% at 50% 34%, var(--glow), transparent); }
-    /* The words always sit on this, so the picture never needs a hard edge. */
-.stage { overflow: clip; }
-    .stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; transform: translateY(calc(100svh - var(--words, 40svh) - 12svh)); transition: transform .6s cubic-bezier(.3, .8, .3, 1); background: linear-gradient(transparent, color-mix(in srgb, var(--ground) 12%, transparent) 5svh, color-mix(in srgb, var(--ground) 62%, transparent) 14svh, color-mix(in srgb, var(--ground) 92%, transparent) 21svh, var(--ground) 27svh); }
-
-    nav a:is([href='#interncell'], [href='#story']) { display: none; }
-    nav { gap: 1.25rem; font-size: 1.0625rem; }
-    .hero { min-height: 0; padding: 6.25rem var(--gutter) 6.75rem; scroll-snap-align: start; }
-    h1 { font-size: min(18.4vw, 9rem); white-space: normal; }
-    h1, .pitch > p { opacity: var(--show, 1); }
-    .pitch { max-width: 36rem; }
-    .pitch > p { font-size: 1.1875rem; line-height: 1.42; }
-
-    /* The index becomes a row of pieces under your thumb. */
-    .pieces { position: fixed; z-index: 4; inset: auto 0 0; margin: 0; padding: 0 calc(var(--gutter) - .5rem) calc(.6rem + env(safe-area-inset-bottom)); grid-template-columns: repeat(6, 1fr); gap: 0; transition: opacity .35s, visibility .35s; }
-    .pieces.away { opacity: 0; visibility: hidden; }
-    .pieces a { justify-content: center; align-items: end; height: 4rem; padding: 0 0 .6rem; }
-    .glyph { width: auto; opacity: .42; transform-origin: 50% 100%; transition: transform .45s cubic-bezier(.2, .9, .3, 1.3), opacity .3s; }
-    .pieces a[aria-current] .glyph { opacity: 1; transform: translateY(-5px) scale(1.16); }
-    .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-
-    .clients { grid-auto-flow: column; grid-auto-columns: 84%; gap: 1rem; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--gutter)) 2.5rem; padding: 0 var(--gutter); scroll-padding: 0 var(--gutter); scrollbar-width: none; }
-    .clients li { scroll-snap-align: start; }
-    .jobs div { grid-template-columns: 1fr; gap: .15rem; padding: 1rem 0; }
-
-    .story { padding: 30svh var(--gutter) 46svh; background: linear-gradient(transparent, var(--ground) 24svh, var(--ground) calc(100% - 44svh), transparent); }
-    .story ol { columns: 1; margin-top: 3rem; }
-    .story li { display: block; border: 0; padding: 0; margin-top: 2.25rem; font-size: 1.5rem; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; }
-    .story li::before { content: none; }
-    .when { display: block; margin-bottom: .25rem; font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; color: var(--soft); }
-
-    footer { min-height: 0; scroll-snap-align: end; }
-    .offer { max-width: 36rem; }
-    .ending { position: absolute; inset: auto 0 0; height: auto; display: block; padding: 0 var(--gutter) 2.75rem; }
-    footer h2 { z-index: 3; font-size: min(14.6vw, 8rem); }
-    footer p { margin-top: 1.1rem; font-size: 1.1875rem; }
-    footer .links { gap: .9rem 1.5rem; margin-top: 1.25rem; }
-  }
-</style>

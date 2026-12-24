@@ -2,7 +2,8 @@
 // Made by `npm run stills`.
 import type { Board } from './board';
 
-export function createStills(stage: HTMLElement, isPhone: () => boolean): Pick<Board, 'setStage' | 'setHover' | 'setDark'> {
+
+export function createStills(stage: HTMLElement, isPhone: () => boolean, folder = '/stills', last = 14): Pick<Board, 'setStage' | 'setHover' | 'setDark'> {
   const images = [0, 1].map(() => {
     const image = new Image();
     image.alt = '';
@@ -14,7 +15,7 @@ export function createStills(stage: HTMLElement, isPhone: () => boolean): Pick<B
   let shown = '';
   return {
     setStage(value) {
-      const src = `/stills/${isPhone() ? 'phone' : 'wide'}-${Math.round(value)}.webp`;
+      const src = `${folder}/${isPhone() ? 'phone' : 'wide'}-${Math.min(last, Math.round(value))}.webp`;
       if (src === shown) return;
       shown = src;
       const next = images[(front = 1 - front)];

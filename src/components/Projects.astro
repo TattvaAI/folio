@@ -1,0 +1,113 @@
+---
+// The six projects, written once and shown by both looks.
+import { Image } from 'astro:assets';
+import FormatDemo from './FormatDemo.astro';
+import Move from './Move.astro';
+import ModelChart from './ModelChart.astro';
+import OutboxDemo from './OutboxDemo.astro';
+import PriceDemo from './PriceDemo.astro';
+import TextDemo from './TextDemo.astro';
+import interncell from '../assets/shots/interncell.png';
+import glassmax from '../assets/shots/glassmax.png';
+import snorvet from '../assets/shots/snorvet.png';
+import vk from '../assets/shots/vk-industries.png';
+
+const clients = [
+  { name: 'GlassMax', url: 'https://glassmax.in', image: glassmax, text: 'A laboratory glassware maker, in business since 1976.' },
+  { name: 'Snorvet', url: 'https://snorvet.com', image: snorvet, text: 'Supplements for people, and healthcare for farm animals.' },
+  { name: 'VK Industries', url: 'https://vkindustrieskuk.web.app/', image: vk, text: 'DIN rails, terminal blocks and electrical boxes.' },
+];
+
+// GitHub starts its scheduled jobs hours late, so no clock times here. Sources: shorts-ops workflows, InternCell vercel.json, the auto repo.
+const jobs = [
+  ['Students', 'InternCell issues certificates, reminds students who have stalled and sends the waiting email.'],
+  ['Video stats', 'Every video I have published gets its views, likes and watch time recorded.'],
+  ['Publishing', 'The next videos go out on YouTube and Instagram.'],
+  ['Comments', 'AI answers comments on the videos. Each reply has to pass a second AI check before it is posted.'],
+  ['Shop prices', 'Customers who ask a shop for a price on Instagram get an answer by direct message.'],
+];
+---
+
+        <Move id="interncell" open="See what I fixed" title="InternCell" summary="The company I founded. It runs a six-week applied AI program where every week ends in a project that a person reviews.">
+          <p class="peeklink" slot="peek"><a href="https://interncell.com">interncell.com</a></p>
+          <a class="site" href="https://interncell.com"><Image src={interncell} alt="InternCell home page: Build work. Show proof." widths={[480, 800, 1280]} sizes="(max-width: 56rem) 90vw, 40vw" quality={74} /></a>
+          <h3>Two workers, one queue</h3>
+          <p>
+            Two workers can grab the same email at the same moment. I had each one claim its row in Postgres with a lease
+            that runs out if it crashes, so they never send the same one and nothing gets stuck.
+          </p>
+          <h3>A hole in admin access</h3>
+          <p>
+            Any user could make themselves an admin by sending a role from the browser. I found it and closed it. The
+            server now checks the database on every admin request.
+          </p>
+          <h3>Three queries, however many students</h3>
+          <p>
+            The staff roster and the daily reminder emails used to query the database separately for every student. Now
+            three queries cover everyone, so a bigger cohort adds rows, not round trips.
+          </p>
+          <OutboxDemo />
+          <p class="more"><a href="https://interncell.com">Visit interncell.com</a></p>
+        </Move>
+
+        <Move id="shorts-factory" open="Watch it decide" title="Shorts Factory" summary="A system that finds topics, renders videos in code, checks them, publishes them and learns. Its first 36 videos passed 167,000 views in 13 days.">
+          <h3>It decides what to make next</h3>
+          <p>
+            Each format draws a score from what it has earned so far, and the highest draw gets made. That keeps the
+            winners going while still testing new ideas. These are its real scores from 19 December 2026.
+          </p>
+          <FormatDemo />
+        </Move>
+
+        <Move id="websites" open="Look at the sites" title="Client websites" summary="Businesses that paid me to design, build and launch their sites.">
+          <div class="thumbs" slot="peek">
+            {clients.map((c) => (
+              <a href={c.url} aria-label={c.name}><Image src={c.image} alt="" widths={[240, 480]} sizes="30vw" quality={74} /></a>
+            ))}
+          </div>
+          <ul class="clients">
+            {clients.map((c) => (
+              <li>
+                <a href={c.url}>
+                  <Image src={c.image} alt={`Home page of ${c.name}`} widths={[480, 800, 1280]} sizes="(max-width: 56rem) 90vw, 40vw" quality={74} />
+                  <h3>{c.name}</h3>
+                </a>
+                <p>{c.text}</p>
+              </li>
+            ))}
+          </ul>
+          <h3>Swayam Saksham Society</h3>
+          <p>
+            I also volunteer for this Ambala charity, which is paying the school fees of 122 students this year. I built
+            its website in Hindi and English, and I look after everything it does online.{' '}
+            <a href="https://swayam-saksham.pages.dev/?lang=en">See the society's site</a>
+          </p>
+        </Move>
+
+        <Move id="tempmaker" open="Take the text out" title="TempMaker" summary="Give it any finished video and it hands back a template you can edit.">
+          <h3>How it works</h3>
+          <p>
+            It finds the scenes, reads the text on screen with Apple Vision, then paints the old text out of every frame
+            across all CPU cores. You type new text in a web editor and export the video.
+          </p>
+          <TextDemo />
+          <p class="more"><a href="https://github.com/TattvaAI/tempmaker">Read the code on GitHub</a></p>
+        </Move>
+
+        <Move id="price-prediction" open="Compare the models" title="Price prediction" summary="My machine learning project at IIT Madras: sorting 279,746 workspace listings into four price tiers.">
+          <h3>Testing it honestly</h3>
+          <p>
+            Listings from one operator look alike, so a random split lets a model cheat. I held back whole operators it had
+            never seen, then compared three models.
+          </p>
+          <ModelChart />
+        </Move>
+
+        <Move id="automation" open="See it all, and try one" title="Automation" summary="Work that gets done every day without anyone pressing a button.">
+          <dl class="jobs">
+            {jobs.map(([when, what]) => <div><dt>{when}</dt><dd>{what}</dd></div>)}
+          </dl>
+          <h3>Try the last one</h3>
+          <p>It reads English, Hinglish and emoji, and leaves ordinary comments alone.</p>
+          <PriceDemo />
+        </Move>

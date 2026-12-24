@@ -14,12 +14,15 @@
     "shots": "node scripts/shots.mjs",
     "pdf": "node scripts/resume-pdf.mjs",
     "stills": "node scripts/stills.mjs",
+    "share": "node scripts/share.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource/nyght-serif": "^5.2.1",
     "astro": "^7.4.14",
     "three": "^0.187.0"
   },

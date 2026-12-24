@@ -1,0 +1,127 @@
+---
+// Scores from the recorded run of the project notebook: 185,329 listings to train on and
+// 94,417 held out, from operators that appear in no training row.
+const models = [
+  { name: 'LightGBM', trained: 0.9068, unseen: 0.7034 },
+  { name: 'Logistic regression', trained: 0.6724, unseen: 0.6571 },
+  { name: 'Decision tree', trained: 0.7049, unseen: 0.6307 },
+];
+const [low, high] = [0.55, 1];
+const place = (score: number) => `${(((score - low) / (high - low)) * 100).toFixed(2)}%`;
+const ticks = [0.6, 0.7, 0.8, 0.9, 1];
+
+// Rows are the real tier, columns are the tier the final model chose.
+const counts = [
+  [18689, 4498, 162, 46],
+  [3524, 18241, 4796, 341],
+  [419, 4576, 11871, 3011],
+  [238, 1085, 4895, 18025],
+];
+const add = (list: number[]) => list.reduce((a, b) => a + b, 0);
+const wrong = add(counts.flatMap((row, i) => row.filter((_, j) => i !== j)));
+const near = add(counts.flatMap((row, i) => row.filter((_, j) => Math.abs(i - j) === 1)));
+const summary = `When it's wrong, it's only one tier out ${Math.round((near / wrong) * 100)}% of the time.`;
+const words = (n: number) => n.toLocaleString('en');
+---
+
+<div class="demo" data-model-chart>
+  <p class="key" aria-hidden="true"><span><i class="dot trained"></i>Operators it trained on</span><span><i class="dot unseen"></i>Operators it had never seen</span></p>
+  <ul aria-label="Macro F1 score of each model, where 1 is perfect">
+    {models.map(({ name, trained, unseen }) => (
+      <li>
+        <span class="name">{name}</span>
+        <span class="plot">
+          {ticks.map((t) => <i class="line" style={`left:${place(t)}`}></i>)}
+          <i class="gap" style={`left:${place(unseen)};right:calc(100% - ${place(trained)})`}></i>
+          <i class="dot unseen" style={`left:${place(unseen)}`}></i>
+          <i class="dot trained" style={`left:${place(trained)}`}></i>
+          <b class="unseen" style={`right:calc(100% - ${place(unseen)})`}>{unseen.toFixed(2)}<span class="say"> on operators it had never seen,</span></b>
+          <span class="value" style={`left:${place(trained)}`}>{trained.toFixed(2)}<span class="say"> on operators it trained on</span></span>
+        </span>
+      </li>
+    ))}
+  </ul>
+  <p class="axis" aria-hidden="true"><span class="plot">{ticks.map((t) => <span style={`left:${place(t)}`}>{t.toFixed(1)}</span>)}</span></p>
+  <p class="after">Macro F1, where 1 is perfect. LightGBM still won, but it fell from 0.91 to 0.70 once the operators were new. The lower number is the honest one.</p>
+
+  <h3 id="mistakes">Where it goes wrong</h3>
+  <table aria-labelledby="mistakes">
+    <thead>
+      <tr><td></td>{counts.map((_, i) => <th scope="col">Called {i + 1}</th>)}</tr>
+    </thead>
+    <tbody>
+      {counts.map((row, i) => (
+        <tr>
+          <th scope="row">Tier {i + 1}</th>
+          {row.map((n, j) => {
+            const share = (n / add(row)) * 100;
+            return (
+              <td
+                class:list={[share > 45 && 'strong']}
+                style={`--share:${share.toFixed(1)}%`}
+                data-count={`${words(n)} of the ${words(add(row))} tier ${i + 1} listings were called tier ${j + 1}.`}
+              >{share < 1 ? '<1' : Math.round(share)}%</td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <p class="after" data-readout data-summary={summary}>{summary}</p>
+  <p class="note">I also used the held-out operators to tune the model, so expect a slightly lower score on a fresh set.</p>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-model-chart]')!;
+  const readout = root.querySelector<HTMLElement>('[data-readout]')!;
+  const table = root.querySelector('table')!;
+  const show = (e: Event) => {
+    readout.textContent = (e.target as Element).closest<HTMLElement>('[data-count]')?.dataset.count ?? readout.dataset.summary!;
+  };
+  table.addEventListener('pointerover', show);
+  table.addEventListener('click', show); // a tap on a phone
+  table.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'mouse') readout.textContent = readout.dataset.summary!;
+  });
+</script>
+
+<style>
+  .key { display: flex; flex-wrap: wrap; gap: .3rem 1.75rem; max-width: none; font-size: 1rem; }
+  .key span { display: inline-flex; align-items: center; gap: .55rem; }
+  .key .dot { position: static; margin: 0; }
+  ul { list-style: none; margin: 1rem 0 0; padding: 0; }
+  li { display: grid; grid-template-columns: 11rem 1fr; align-items: center; }
+  .name { font-weight: 600; }
+  .plot { position: relative; display: block; height: 3rem; }
+  .line { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--tint); opacity: .7; }
+  .gap { position: absolute; top: calc(50% - 1px); height: 2px; background: var(--soft); }
+  .dot { position: absolute; top: calc(50% - 7px); width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; }
+  .dot.unseen { background: var(--accent); }
+  .dot.trained { background: var(--ground); border: 2.5px solid var(--soft); }
+  b, .value { position: absolute; top: 50%; translate: 0 -50%; font-variant-numeric: tabular-nums; }
+  b { margin-right: 14px; }
+  .value { margin-left: 14px; color: var(--soft); }
+  .axis { max-width: none; margin-left: 11rem; font-size: .9375rem; color: var(--soft); }
+  .axis .plot { height: 1.5rem; }
+  .axis .plot span { position: absolute; translate: -50% 0; }
+  .after { margin-top: 1rem; }
+  .demo h3 { margin-top: 2.25rem; }
+  .say { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  table { width: 100%; margin: 1rem 0 0; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+  th { padding: .35rem .5rem .35rem 0; border: 0; text-align: left; font-weight: 600; font-size: 1rem; }
+  thead th { text-align: center; padding: 0 0 .25rem; }
+  tbody td { height: 3.25rem; padding: 0; border: 0; border-radius: 4px; text-align: center; background: color-mix(in oklab, var(--accent) calc(var(--share) * var(--depth, .75)), var(--surface)); }
+  :global([data-side='black']) td { --depth: 1; }
+  thead td { padding: 0; border: 0; }
+  .strong { color: #10271c; font-weight: 700; } /* dark on every shade it lands on, in both sides */
+  [data-count]:hover { outline: 2px solid var(--ink); }
+  [data-readout] { min-height: 3em; }
+  .note { margin-top: 0; color: var(--soft); font-size: 1rem; }
+  @media (max-width: 40rem) {
+    li { grid-template-columns: 1fr; margin-top: .75rem; }
+    .plot { height: 2.25rem; }
+    .axis { margin-left: 0; }
+    .axis .plot span:last-child { translate: -100% 0; }
+    thead th { font-size: .9375rem; }
+  }
+</style>
