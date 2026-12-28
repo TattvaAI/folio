@@ -106,7 +106,7 @@ main, footer { position: relative; z-index: 2; }
 .clients a { display: block; text-decoration: none; }
 .clients h3 { margin-top: .9rem; text-decoration: underline; }
 .clients p { margin-top: .2rem; }
-.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; max-width: 24rem; }
+.thumbs { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; max-width: 24rem; }
 .thumbs img { aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 8px; }
 .jobs { margin: 0 0 3rem; }
 .jobs div { padding: .9rem 0; border-bottom: 1px solid var(--tint); }

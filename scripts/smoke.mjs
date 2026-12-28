@@ -27,7 +27,7 @@ async function layout(path, width) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   assert.ok(overflow <= 0, `${width}px: page is ${overflow}px too wide`);
   const images = page.locator('img:visible:not(.still)'); // each width hides the other layout's images
-  assert.ok((await images.count()) >= 3, `${width}px: client sites are shown`);
+  assert.ok((await images.count()) >= 2, `${width}px: client sites are shown`);
   for (const img of await images.all()) await img.scrollIntoViewIfNeeded();
   await page.waitForLoadState('networkidle');
   const broken = await images.evaluateAll((all) => all.filter((i) => !i.naturalWidth).map((i) => i.src));

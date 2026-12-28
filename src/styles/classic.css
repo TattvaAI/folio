@@ -36,7 +36,7 @@
   .more { margin-top: 1.75rem; font-weight: 600; }
   .site { display: block; margin: 1.75rem 0 2.25rem; }
   .site img { border-radius: 12px; }
-  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+  .thumbs { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; }
   .thumbs img { aspect-ratio: 4 / 3; object-fit: cover; object-position: top; border-radius: 10px; }
   .clients { list-style: none; margin: 0 0 3rem; padding: 0; display: grid; gap: 2.5rem; }
   .clients a { text-decoration: none; display: block; }

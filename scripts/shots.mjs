@@ -7,7 +7,6 @@ const sites = {
   interncell: 'https://interncell.com',
   glassmax: 'https://glassmax.in',
   snorvet: 'https://snorvet.com',
-  'vk-industries': 'https://vkindustrieskuk.web.app/',
 };
 
 const dir = new URL('../src/assets/shots/', import.meta.url);

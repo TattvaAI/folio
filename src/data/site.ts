@@ -30,7 +30,7 @@ export const pieces = [
 export const story = [
   ['2023', 'Won the district chess championship'],
   ['2024', 'Started the BS in Data Science at IIT Madras'],
-  ['Jun 2025', 'First client site went live, for VK Industries'],
+  ['Jun 2025', 'First client site went live'],
   ['Sep 2025', 'Finished the foundation level at IIT Madras'],
   ['Jun 2026', 'Registered InternCell as a company'],
   ['Jul 2026', 'Launched Snorvet, then GlassMax and an Instagram system that answers customers'],
